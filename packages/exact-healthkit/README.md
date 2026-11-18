@@ -2,11 +2,14 @@
 
 Apple HealthKit for [Exact](https://github.com/expo/exact) apps. It exposes the
 same functionality as
-[`@kingstinct/react-native-healthkit`](../react-native-healthkit), under the same
+[`@kingstinct/react-native-healthkit`](https://github.com/kingstinct/react-native-healthkit/tree/master/packages/react-native-healthkit), under the same
 names, as an Exact package: an interface (`exact.json`) and a Swift
 implementation for iOS (`apple/`).
 
 > Exact is pre-alpha, and so is this package. Expect both to change.
+
+[`apps/exact-example`](https://github.com/kingstinct/react-native-healthkit/tree/master/apps/exact-example)
+is a whole app using it: today's activity, workouts, and saving a weight.
 
 ## Install
 
