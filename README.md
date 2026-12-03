@@ -188,6 +188,10 @@ Other tips for keeping memory in check when working with large datasets:
 - Keep plain data (from `toJSON()` or the sample queries) in React state rather than proxies.
 - `sourceRevision.source` on samples and `sources` on statistics are plain objects, not proxies. To filter queries by a source, get a `SourceProxy` from `querySources()` and match it by `bundleIdentifier`.
 
+## Community guides
+
+- [Keeping an app in sync with Apple Health](https://nopitown.com/blog/syncing-health-kit-data-in-react-native) — Start with an initial import, then use HealthKit query anchors to fetch only what has changed since the last sync.
+
 ## Migration to 9.0.0
 
 There are a lot of under-the-hood changes in version 9.0.0, some of them are breaking (although I've tried to reduce it as much as possible).
