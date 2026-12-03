@@ -188,7 +188,9 @@ Other tips for keeping memory in check when working with large datasets:
 - Keep plain data (from `toJSON()` or the sample queries) in React state rather than proxies.
 - `sourceRevision.source` on samples and `sources` on statistics are plain objects, not proxies. To filter queries by a source, get a `SourceProxy` from `querySources()` and match it by `bundleIdentifier`.
 
-[Syncing HealthKit data in React Native](https://nopitown.com/blog/syncing-health-kit-data-in-react-native) shows how to resume an anchored query after an interrupted upload and recalculate daily totals when samples change.
+## Community guides
+
+- [Syncing HealthKit data in React Native](https://nopitown.com/blog/syncing-health-kit-data-in-react-native) — How to keep an app in sync with Apple Health over time, from the initial sync to incremental updates using HealthKit query anchors.
 
 ## Migration to 9.0.0
 
