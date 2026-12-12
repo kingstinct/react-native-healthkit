@@ -9,7 +9,12 @@ import {
 } from '../generated/healthkit.generated'
 import type { WorkoutProxy } from '../specs/WorkoutProxy.nitro'
 import type { BaseSample, ComparisonPredicateOperator } from '../types'
-import type { Quantity } from './QuantityType'
+import type {
+  Quantity,
+  QueryStatisticsResponse,
+  UnitForIdentifier,
+} from './QuantityType'
+import type { QuantityTypeIdentifier } from './QuantityTypeIdentifier'
 import type { FilterForSamplesBase } from './QueryOptions'
 import type {
   DeletedSample,
@@ -147,8 +152,17 @@ export type WorkoutSampleTyped = WithTypedMetadata<
 
 export type WorkoutProxyTyped = Omit<
   WorkoutProxy,
-  keyof WorkoutSample | 'toJSON'
+  keyof WorkoutSample | 'toJSON' | 'getStatistics'
 > &
   WorkoutSampleTyped & {
     toJSON(key?: string): WorkoutSampleTyped
+    /** Missing statistics are omitted. Invalid types or units appear in errors. */
+    getStatistics<K extends QuantityTypeIdentifier>(
+      units: { [T in K]: UnitForIdentifier<T> },
+    ): Promise<{
+      readonly statistics: Partial<
+        Record<QuantityTypeIdentifier, QueryStatisticsResponse>
+      >
+      readonly errors: Partial<Record<QuantityTypeIdentifier, string>>
+    }>
   }

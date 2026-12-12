@@ -308,6 +308,22 @@ const workoutScenario: ContractScenario = {
       const roundTrippedJson = roundTripped.toJSON()
       assertWorkoutSampleContract(roundTrippedJson)
 
+      const distance = 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+      const heart = 'HKQuantityTypeIdentifierHeartRate'
+      const single = await roundTripped.getStatistic(distance, 'm')
+      const batch = await roundTripped.getStatistics({
+        [distance]: 'm',
+        [heart]: 'count/min',
+      })
+      if (
+        Object.keys(batch.errors).length ||
+        batch.statistics[distance]?.sumQuantity?.quantity !==
+          single?.sumQuantity?.quantity ||
+        batch.statistics[heart] !== undefined
+      ) {
+        throw new Error('Batched statistics differ from the saved workout')
+      }
+
       if (roundTrippedJson.metadata.HKWorkoutBrandName !== 'contract-harness') {
         throw new Error('Expected HKWorkoutBrandName to survive round-trip')
       }

@@ -199,6 +199,27 @@ class WorkoutProxy: HybridWorkoutProxySpec {
     }
   }
 
+  func getStatistics(units: [String: String]) -> Promise<WorkoutStatisticsBatch> {
+    return Promise.async {
+      var statistics: [String: QueryStatisticsResponse] = [:]
+      var errors: [String: String] = [:]
+      if #available(iOS 16.0, *) {
+        for (identifier, requestedUnit) in units {
+          do {
+            let type = try initializeQuantityType(identifier)
+            let unit = try await getUnitToUse(unitOverride: requestedUnit, quantityType: type)
+            if let stats = self.workout.statistics(for: type) {
+              statistics[identifier] = serializeStatistics(gottenStats: stats, unit: unit)
+            }
+          } catch {
+            errors[identifier] = error.localizedDescription
+          }
+        }
+      }
+      return WorkoutStatisticsBatch(statistics: statistics, errors: errors)
+    }
+  }
+
   func getAllStatistics() -> Promise<[String: QueryStatisticsResponse]> {
     return Promise.async {
       var result: [String: QueryStatisticsResponse] = [:]
