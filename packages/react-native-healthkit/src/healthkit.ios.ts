@@ -297,6 +297,14 @@ const MedicationBindings = {
 }
 
 // Named exports - all functions bound to their respective modules
+export const queryCompactSamples: import('./types').CompactQuery = (
+  identifier,
+  options,
+) => Core.queryCompactSamples(identifier, options, options.fields)
+export const queryCompactSamplesWithAnchor: import('./types').CompactAnchorQuery =
+  (identifier, options) =>
+    Core.queryCompactSamplesWithAnchor(identifier, options, options.fields)
+
 export const authorizationStatusFor = Core.authorizationStatusFor.bind(Core)
 export const requestPerObjectReadAuthorization =
   Core.requestPerObjectReadAuthorization.bind(Core)
@@ -441,6 +449,8 @@ export default {
   isHealthDataAvailable,
   isHealthDataAvailableAsync,
   queryCategorySamples,
+  queryCompactSamples,
+  queryCompactSamplesWithAnchor,
   queryCategorySamplesWithAnchor,
   queryCorrelationSamples,
   queryCorrelationSamplesWithAnchor,

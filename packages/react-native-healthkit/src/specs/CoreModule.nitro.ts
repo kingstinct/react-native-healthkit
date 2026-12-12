@@ -8,8 +8,17 @@ import type {
   AuthorizationStatus,
 } from '../types/Auth'
 import type { UpdateFrequency } from '../types/Background'
+import type {
+  CompactFields,
+  CompactPage,
+  CompactSample,
+} from '../types/CompactSamples'
 import type { QuantityTypeIdentifier } from '../types/QuantityTypeIdentifier'
-import type { FilterForSamples } from '../types/QueryOptions'
+import type {
+  FilterForSamples,
+  QueryOptionsWithAnchorAndStringUnit,
+  QueryOptionsWithSortOrderAndStringUnit,
+} from '../types/QueryOptions'
 import type {
   ObjectTypeIdentifier,
   PerObjectTypeIdentifier,
@@ -26,6 +35,18 @@ export interface AuthDataTypes {
 }
 
 export interface CoreModule extends HybridObject<{ ios: 'swift' }> {
+  /** @see https://developer.apple.com/documentation/healthkit/hksamplequery */
+  queryCompactSamples(
+    identifier: string,
+    options: QueryOptionsWithSortOrderAndStringUnit,
+    fields?: CompactFields,
+  ): Promise<readonly CompactSample[]>
+  /** @see https://developer.apple.com/documentation/healthkit/hkanchoredobjectquery */
+  queryCompactSamplesWithAnchor(
+    identifier: string,
+    options: QueryOptionsWithAnchorAndStringUnit,
+    fields?: CompactFields,
+  ): Promise<CompactPage>
   /**
    * @see {@link https://developer.apple.com/documentation/healthkit/hkhealthstore/1614175-enablebackgrounddelivery Apple Docs }
    */
