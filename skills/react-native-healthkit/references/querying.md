@@ -4,6 +4,14 @@ Every query needs read authorization for the type first (see [authorization.md](
 
 ## Choosing the right query
 
+For large quantity or category reads, `queryCompactSamples` returns only `uuid`, `startDate`, `endDate` and numeric `value` by default. Opt into `source` (name and bundle identifier), `device` or `metadata` as needed. Quantities require an explicit unit; categories take no unit and return the raw category value. `queryCompactSamplesWithAnchor` preserves the usual `newAnchor` and `deletedSamples`, including deletion metadata.
+
+```ts
+const page = await queryCompactSamplesWithAnchor('HKQuantityTypeIdentifierHeartRate', {
+  unit: 'count/min', limit: 1000, fields: { source: true, device: true },
+})
+```
+
 | Need | Use | Underlying HealthKit query |
 | --- | --- | --- |
 | Totals, averages, min/max over a range | `queryStatisticsForQuantity` | `HKStatisticsQuery` |
