@@ -10,6 +10,7 @@
     "lib": ["es2020", "dom"], // Include necessary libs
     "strict": true,
     "esModuleInterop": true, // Recommended for CJS/ESM interop
+    "importHelpers": true, // Import TS helpers from tslib instead of inlining them in every file
     "skipLibCheck": true, // Often useful in projects
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
