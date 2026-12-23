@@ -16,7 +16,8 @@ Pod::Spec.new do |s|
   s.source_files = [
     # Implementation (Swift)
     "ios/**/*.{swift}",
-    # Objective-C exception catching and the launch hook
+    # Objective-C exception catching and the launch hook. Kept in ios/ObjC, apart
+    # from the Swift sources, because SwiftPM can't mix languages in one target.
     "ios/**/*.{m,mm}",
   ]
 
@@ -34,8 +35,8 @@ Pod::Spec.new do |s|
     "GCC_PREPROCESSOR_DEFINITIONS" => "$(inherited) FOLLY_NO_CONFIG FOLLY_CFG_NO_COROUTINES",
     # Allow importing Objective-C headers in Swift without bridging header
     "CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES" => "YES",
-    # Makes ios/module.modulemap (ReactNativeHealthkitCore_Private) importable from Swift
-    "SWIFT_INCLUDE_PATHS" => "$(inherited) $(PODS_TARGET_SRCROOT)/ios",
+    # Makes ios/ObjC/module.modulemap (ReactNativeHealthkitCore_Private) importable from Swift
+    "SWIFT_INCLUDE_PATHS" => "$(inherited) $(PODS_TARGET_SRCROOT)/ios/ObjC",
     # Use C++ 20
     "CLANG_CXX_LANGUAGE_STANDARD" => "c++20",
     # Enables C++ <-> Swift interop (by default it's only ObjC)
