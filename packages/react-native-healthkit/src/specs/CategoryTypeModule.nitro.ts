@@ -1,4 +1,5 @@
-import type { AnyMap, HybridObject } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
+import type { HybridObject } from 'react-native-nitro-modules'
 
 import type {
   CategorySample,
@@ -24,7 +25,7 @@ export interface CategoryTypeModule extends HybridObject<{ ios: 'swift' }> {
     value: CategoryValueForIdentifier,
     startDate: Date,
     endDate: Date,
-    metadata?: AnyMap,
+    metadata?: AnyMetadata,
   ): Promise<CategorySample | undefined>
 
   queryCategorySamples(

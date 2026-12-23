@@ -1,4 +1,5 @@
-import type { AnyMap, HybridObject } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
+import type { HybridObject } from 'react-native-nitro-modules'
 import type { QuantitySampleForSaving } from '../types/QuantitySample'
 import type { WorkoutConfiguration } from '../types/WorkoutKit'
 import type {
@@ -17,7 +18,7 @@ export interface WorkoutsModule extends HybridObject<{ ios: 'swift' }> {
     startDate: Date,
     endDate: Date,
     totals?: WorkoutTotals,
-    metadata?: AnyMap,
+    metadata?: AnyMetadata,
   ): Promise<WorkoutProxy>
 
   queryWorkoutSamplesWithAnchor(

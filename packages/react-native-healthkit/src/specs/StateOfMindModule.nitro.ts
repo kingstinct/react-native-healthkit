@@ -1,4 +1,5 @@
-import type { AnyMap, HybridObject } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
+import type { HybridObject } from 'react-native-nitro-modules'
 import type {
   QueryOptionsWithAnchor,
   QueryOptionsWithSortOrder,
@@ -26,6 +27,6 @@ export interface StateOfMindModule extends HybridObject<{ ios: 'swift' }> {
     valence: number,
     labels: readonly StateOfMindLabel[],
     associations: readonly StateOfMindAssociation[],
-    metadata?: AnyMap,
+    metadata?: AnyMetadata,
   ): Promise<StateOfMindSample | undefined>
 }

@@ -1,4 +1,5 @@
-import type { AnyMap, HybridObject } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
+import type { HybridObject } from 'react-native-nitro-modules'
 import type {
   QueryOptionsWithAnchor,
   QueryOptionsWithSortOrder,
@@ -16,7 +17,7 @@ export interface CorrelationTypeModule extends HybridObject<{ ios: 'swift' }> {
     samples: SampleForSaving[],
     start: Date,
     end: Date,
-    metadata?: AnyMap,
+    metadata?: AnyMetadata,
   ): Promise<CorrelationSample | undefined>
 
   queryCorrelationSamples(

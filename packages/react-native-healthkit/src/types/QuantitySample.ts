@@ -1,4 +1,4 @@
-import type { AnyMap } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
 import type { QuantityTypedMetadataForIdentifierGenerated } from '../generated/healthkit.generated'
 import type { UnitForIdentifier } from './QuantityType'
 import type { QuantityTypeIdentifier } from './QuantityTypeIdentifier'
@@ -31,6 +31,6 @@ export interface QuantitySampleForSaving {
   readonly quantityType: QuantityTypeIdentifier
   readonly quantity: number
   readonly unit: string
-  readonly metadata?: AnyMap
+  readonly metadata?: AnyMetadata
   readonly sourceRevision?: SourceRevision
 }
