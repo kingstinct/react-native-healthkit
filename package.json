@@ -4,7 +4,7 @@
   "description": "react-native-healthkit-mono",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "bun lint --no-script && bun fmt --no-script --check",
+    "lint": "bun scripts/check-bun-version.ts && bun lint --no-script && bun fmt --no-script --check",
     "lint-fix": "bun lint --no-script --fix && bun fmt --no-script",
     "create-changeset": "bunx changeset",
     "swiftlint": "swiftlint",
