@@ -1,10 +1,10 @@
 import { Host, List, Section } from '@expo/ui/swift-ui'
+import type { WorkoutProxy } from '@kingstinct/react-native-healthkit'
 import {
   type QuantityTypeIdentifier,
   type QueryStatisticsResponse,
   queryWorkoutSamples,
 } from '@kingstinct/react-native-healthkit'
-import type { WorkoutProxy } from '@kingstinct/react-native-healthkit/specs/WorkoutProxy.nitro'
 import {
   WorkoutActivityType,
   WorkoutEventType,

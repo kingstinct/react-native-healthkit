@@ -1,4 +1,8 @@
 import { Host, List } from '@expo/ui/swift-ui'
+import type {
+  MedicationDoseEvent,
+  UserAnnotatedMedication,
+} from '@kingstinct/react-native-healthkit'
 import {
   type QuantitySampleForSaving,
   saveCorrelationSample,
@@ -8,10 +12,6 @@ import {
   queryMedications,
   requestMedicationsAuthorization,
 } from '@kingstinct/react-native-healthkit/healthkit.ios'
-import type {
-  MedicationDoseEvent,
-  UserAnnotatedMedication,
-} from '@kingstinct/react-native-healthkit/specs/MedicationModule.nitro'
 import { useEffect, useState } from 'react'
 import { Button, View } from 'react-native'
 import { ListItem } from '@/components/SwiftListItem'
