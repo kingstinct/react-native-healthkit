@@ -15,6 +15,12 @@ if (manager !== 'swiftpm' && manager !== 'cocoapods') {
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
+  // The fingerprint policy hashes the whole project for every manifest request,
+  // which takes seconds. The dev client gives up after ten and then ignores the
+  // URL it was launched with, so automated runs use a fixed version.
+  ...(process.env.STATIC_RUNTIME_VERSION && {
+    runtimeVersion: process.env.STATIC_RUNTIME_VERSION,
+  }),
   ios: {
     ...config.ios,
     // Expo SDK 59 uses SwiftPM only when this is explicitly false.

@@ -197,7 +197,8 @@ rm -f "$METRO_LOG"
 if ! curl -fsS --max-time 2 "http://127.0.0.1:${METRO_PORT}/status" >/dev/null 2>&1; then
   (
     cd "$APP_DIR"
-    CI=1 bun start --clear --port "$METRO_PORT" >"$METRO_LOG" 2>&1
+    # A fixed runtime version keeps manifest requests fast, see app.config.ts.
+    CI=1 STATIC_RUNTIME_VERSION=contracts bun start --clear --port "$METRO_PORT" >"$METRO_LOG" 2>&1
   ) &
   METRO_PID="$!"
 
@@ -210,6 +211,15 @@ if ! curl -fsS --max-time 2 "http://127.0.0.1:${METRO_PORT}/status" >/dev/null 2
     fi
     sleep 1
   done
+fi
+
+# The dev client tries the launch URL once, for ten seconds, and otherwise stays
+# on its home screen. Request the manifest first, so the slow first response is
+# out of the way before the app asks.
+if ! curl -fsS --max-time 120 -H 'expo-platform: ios' -H 'Accept: application/expo+json,application/json' \
+  "http://127.0.0.1:${METRO_PORT}/" >/dev/null; then
+  dump_debug_artifacts "Metro did not serve the app manifest."
+  exit 1
 fi
 
 run_with_timeout 60 xcrun simctl terminate "$SIMULATOR_ID" "$APP_ID" >/dev/null 2>&1 || true
