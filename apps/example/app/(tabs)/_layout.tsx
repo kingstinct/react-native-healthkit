@@ -1,6 +1,7 @@
 import { getRequestStatusForAuthorization } from '@kingstinct/react-native-healthkit'
 import { AuthorizationRequestStatus } from '@kingstinct/react-native-healthkit/types/Auth'
-import { Redirect, Tabs } from 'expo-router'
+import { Redirect } from 'expo-router'
+import { Tabs } from 'expo-router/js-tabs'
 import React, { useEffect } from 'react'
 import { ActivityIndicator, Platform } from 'react-native'
 import { HapticTab } from '@/components/HapticTab'

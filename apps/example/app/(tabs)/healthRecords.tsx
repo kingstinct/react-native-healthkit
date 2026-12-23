@@ -73,7 +73,7 @@ const HealthRecordsScreen = () => {
       />
       {error ? <Text style={{ padding: 16 }}>{error}</Text> : null}
       <Host style={{ flex: 1 }}>
-        <List scrollEnabled>
+        <List>
           {records.map((record) => {
             const fhir = parseFHIRResourceData(record)
             return (

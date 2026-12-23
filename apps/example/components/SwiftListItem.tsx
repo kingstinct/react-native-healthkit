@@ -1,5 +1,5 @@
 import { Button, HStack, Text } from '@expo/ui/swift-ui'
-import { frame, padding } from '@expo/ui/swift-ui/modifiers'
+import { font, frame, padding } from '@expo/ui/swift-ui/modifiers'
 import { Pressable, View } from 'react-native'
 import { ThemedText } from './ThemedText'
 
@@ -14,13 +14,13 @@ export const ListItem = ({ title, subtitle, onPress }: ListItemProps) => (
     <Text modifiers={[frame({ minWidth: 0 }), padding({ trailing: 6 })]}>
       {title}
     </Text>
-    {onPress ? <Button onPress={onPress}> </Button> : null}
+    {onPress ? <Button onPress={onPress} label=" " /> : null}
     {subtitle && (
       <Text
-        size={12}
-        weight="light"
-        design="monospaced"
-        modifiers={[frame({ maxWidth: Infinity, alignment: 'trailing' })]}
+        modifiers={[
+          font({ size: 12, weight: 'light', design: 'monospaced' }),
+          frame({ maxWidth: Infinity, alignment: 'trailing' }),
+        ]}
       >
         {subtitle}
       </Text>

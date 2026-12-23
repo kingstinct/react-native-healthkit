@@ -22,5 +22,7 @@
       ]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  // The generated SwiftPM project links to the sources of every native package.
+  "exclude": ["**/node_modules", "apps/example/ios"]
 }

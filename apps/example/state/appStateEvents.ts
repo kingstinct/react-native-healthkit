@@ -1,6 +1,6 @@
 import { getDefaultStore } from 'jotai'
 import { AppState } from 'react-native'
-import { atomWithMMKV } from '@/utils/atomWithMMKV'
+import { atomWithFile } from '@/utils/atomWithFile'
 
 type SubscriptionEvent = {
   timestamp: number
@@ -10,7 +10,7 @@ type SubscriptionEvent = {
 
 const defaultStore = getDefaultStore()
 
-export const appStateEvents = atomWithMMKV<SubscriptionEvent[]>(
+export const appStateEvents = atomWithFile<SubscriptionEvent[]>(
   'appStateEvents',
   [],
 )

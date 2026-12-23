@@ -1,10 +1,10 @@
+import { useFonts } from 'expo-font'
+import { Stack, usePathname, useRouter } from 'expo-router'
 import {
   DarkTheme,
   DefaultTheme,
   ThemeProvider,
-} from '@react-navigation/native'
-import { useFonts } from 'expo-font'
-import { Stack, usePathname, useRouter } from 'expo-router'
+} from 'expo-router/react-navigation'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import 'react-native-reanimated'

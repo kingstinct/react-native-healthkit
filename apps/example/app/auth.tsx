@@ -1,11 +1,12 @@
 import {
   Button,
-  CircularProgress,
   Host,
   HStack,
+  ProgressView,
   Text,
   VStack,
 } from '@expo/ui/swift-ui'
+import { bold, buttonStyle } from '@expo/ui/swift-ui/modifiers'
 import {
   getRequestStatusForAuthorization,
   requestAuthorization,
@@ -111,15 +112,17 @@ export default function AuthScreen() {
       <VStack>
         <HStack spacing={32}>
           {status ? (
-            <Text weight="bold">{authEnumLookup[status] as string}</Text>
+            <Text modifiers={[bold()]}>{authEnumLookup[status] as string}</Text>
           ) : (
-            <CircularProgress />
+            <ProgressView />
           )}
         </HStack>
         <HStack spacing={32}>
-          <Button onPress={requestAuth} variant="borderedProminent">
-            Request Permissions
-          </Button>
+          <Button
+            onPress={requestAuth}
+            label="Request Permissions"
+            modifiers={[buttonStyle('borderedProminent')]}
+          />
         </HStack>
       </VStack>
     </Host>

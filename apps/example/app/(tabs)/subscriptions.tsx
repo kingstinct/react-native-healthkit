@@ -59,16 +59,15 @@ const Subscriptions = () => {
 
   return (
     <Host style={{ flex: 1 }}>
-      <List scrollEnabled>
+      <List>
         <Text>Listening for new events..</Text>
         <Button
+          label="Clear Events"
           onPress={() => {
             getDefaultStore().set(subscriptionEvents, [])
             getDefaultStore().set(appStateEvents, [])
           }}
-        >
-          Clear Events
-        </Button>
+        />
         <Section title="Events">
           {allEvents.map((event, _index) => (
             <ListItem
@@ -83,7 +82,7 @@ const Subscriptions = () => {
                   ? transformIdentifierToName(
                       event.sampleTypeIdentifier as SampleTypeIdentifier,
                     ) + (event.description ? ` (${event.description})` : '')
-                  : event.appState
+                  : (event.appState ?? 'unknown')
               }
               subtitle={`${new Date(event.timestamp).toLocaleTimeString()}`}
             />

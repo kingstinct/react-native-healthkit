@@ -53,7 +53,7 @@ export default function HeartbeatSeriesDetails() {
 
   return (
     <Host style={{ flex: 1 }}>
-      <List scrollEnabled>
+      <List>
         <Section title="Series Information">
           <ListItem title="UUID" subtitle={heartbeatSeries.uuid} />
           <ListItem

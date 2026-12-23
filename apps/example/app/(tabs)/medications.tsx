@@ -78,7 +78,7 @@ const CorrelationScreen = () => {
         title="Save Correlation Sample"
       />
       <Host style={{ flex: 1 }}>
-        <List scrollEnabled>
+        <List>
           {medicationDoseEvents.map((event) => {
             return (
               <ListItem

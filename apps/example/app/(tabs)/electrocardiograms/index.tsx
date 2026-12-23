@@ -33,7 +33,7 @@ export default function ElectrocardiogramsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Host style={{ padding: 16, flex: 1 }}>
-        <List scrollEnabled>
+        <List>
           {ecgs.map((item) => (
             <ListItem
               key={item.uuid}

@@ -97,11 +97,11 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/react": "~19.1.17",
+    "@types/react": "~19.3.0",
     "nitro-core": "1.0.0-nightly.145.g8bde43445887",
     "nitrogen": "1.0.0-nightly.145.g8bde43445887",
-    "react": "19.1.0",
-    "react-native": "0.81.5",
+    "react": "19.3.0",
+    "react-native": "0.89.1",
     "react-native-nitro-modules": "1.0.0-nightly.145.g8bde43445887",
     "typescript": "~5.9.3"
   },

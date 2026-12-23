@@ -76,7 +76,7 @@ export default function WorkoutDetails() {
 
   return (
     <Host style={{ flex: 1 }}>
-      <List scrollEnabled>
+      <List>
         {queryTime ? (
           <Section title="Query Information">
             <ListItem title="Query Time" subtitle={`${queryTime}ms`} />
