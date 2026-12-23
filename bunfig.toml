@@ -49,6 +49,8 @@ ignorePatterns = [
 "@typescript-eslint/prefer-namespace-keyword" = "error"
 "array-callback-return" = ["error", { checkForEach = true }]
 "eqeqeq" = ["error", "always", { null = "ignore" }]
+"jsx-a11y/alt-text" = "error"
+"jsx-a11y/anchor-is-valid" = "error"
 "no-case-declarations" = "error"
 "no-cond-assign" = ["error", "always"]
 "no-constant-condition" = "error"
@@ -70,6 +72,7 @@ ignorePatterns = [
 "no-unsafe-negation" = "error"
 "oxc/bad-min-max-func" = "error"
 "oxc/misrefactored-assign-op" = "error"
+"react/button-has-type" = "error"
 "react/jsx-no-comment-textnodes" = "error"
 "react/jsx-no-duplicate-props" = "error"
 "react/jsx-no-target-blank" = "error"
@@ -88,6 +91,7 @@ ignorePatterns = [
 "@typescript-eslint/consistent-type-imports" = ["warn", { disallowTypeAnnotations = false }]
 "@typescript-eslint/no-invalid-void-type" = "warn"
 "@typescript-eslint/no-non-null-assertion" = "warn"
+"@typescript-eslint/no-unused-private-class-members" = "warn"
 "@typescript-eslint/no-useless-constructor" = "warn"
 "@typescript-eslint/no-useless-empty-export" = "warn"
 "@typescript-eslint/prefer-function-type" = "warn"
