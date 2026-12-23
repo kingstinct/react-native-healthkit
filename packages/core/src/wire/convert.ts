@@ -42,35 +42,66 @@ export const optionalDateFromWire = (
 // MARK: Metadata
 
 /**
+ * Checks a metadata value for what JSON can't represent, at any depth. Returns
+ * the same value unless it holds a `bigint`, so nothing is copied in general.
+ */
+const metadataValueToWire = (value: unknown, path: string): unknown => {
+  if (typeof value === 'number' || typeof value === 'bigint') {
+    const number = Number(value)
+    if (!Number.isFinite(number)) {
+      throw new RangeError(
+        `${errorPrefix} metadata value for "${path}" must be a finite number, got ${number}`,
+      )
+    }
+    return number
+  }
+  if (typeof value !== 'object' || value === null) {
+    return value
+  }
+  if (typeof (value as Partial<Date>).getTime === 'function') {
+    dateToWire(value as Date, `metadata value for "${path}"`)
+    return value
+  }
+  if (Array.isArray(value)) {
+    const items = value.map((item, index) =>
+      metadataValueToWire(item, `${path}[${index}]`),
+    )
+    return items.some((item, index) => item !== value[index]) ? items : value
+  }
+  return metadataObjectToWire(value as Record<string, unknown>, `${path}.`)
+}
+
+const metadataObjectToWire = (
+  object: Record<string, unknown>,
+  pathPrefix: string,
+): Record<string, unknown> => {
+  let converted: Record<string, unknown> | undefined
+  for (const key of Object.keys(object)) {
+    const value = object[key]
+    const wireValue = metadataValueToWire(value, pathPrefix + key)
+    if (wireValue !== value) {
+      converted ??= { ...object }
+      converted[key] = wireValue
+    }
+  }
+  return converted ?? object
+}
+
+/**
  * Metadata crosses as JSON text, which is written and parsed by Nitro. Its
  * contents are the caller's and are never reinterpreted: a string that looks
- * like a date stays a string.
+ * like a date stays a string. A `Date` is written as an ISO string.
  *
- * JSON has no integers beyond doubles, NaN or Infinity. `bigint` is converted
- * to a number, which is also how it was always read back. NaN and Infinity
- * would silently become `null` and be dropped, so they throw instead.
+ * `bigint` is converted to a number, which is also how it was always read back.
+ * NaN, Infinity and an invalid `Date` would silently become `null` and be
+ * dropped, so they throw instead.
  */
 export const metadataToWire = (
   metadata: Public.AnyMetadata | undefined,
-): Wire.AnyJSON => {
-  if (metadata === undefined || metadata === null) {
-    return null
-  }
-
-  let converted: Public.AnyMetadata | undefined
-  for (const key of Object.keys(metadata)) {
-    const value = metadata[key]
-    if (typeof value === 'bigint') {
-      converted ??= { ...metadata }
-      converted[key] = Number(value)
-    } else if (typeof value === 'number' && !Number.isFinite(value)) {
-      throw new RangeError(
-        `${errorPrefix} metadata value for "${key}" must be a finite number, got ${value}`,
-      )
-    }
-  }
-  return (converted ?? metadata) as Wire.AnyJSON
-}
+): Wire.AnyJSON =>
+  metadata === undefined || metadata === null
+    ? null
+    : (metadataObjectToWire(metadata, '') as Wire.AnyJSON)
 
 export const metadataFromWire = (metadata: Wire.AnyJSON): Public.AnyMetadata =>
   (metadata ?? {}) as Public.AnyMetadata

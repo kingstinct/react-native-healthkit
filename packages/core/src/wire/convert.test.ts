@@ -91,6 +91,38 @@ describe('metadata', () => {
   })
 })
 
+describe('nested metadata', () => {
+  test.each([
+    [
+      { a: { b: [1, Number.NaN] } },
+      '"a.b[1]" must be a finite number, got NaN',
+    ],
+    [{ a: [{ c: -Infinity }] }, '"a[0].c" must be a finite number'],
+    [{ a: 10n ** 400n }, '"a" must be a finite number, got Infinity'],
+    [{ when: new Date(Number.NaN) }, 'for "when" is an invalid Date'],
+    [{ a: { when: [new Date('x')] } }, 'for "a.when[0]" is an invalid Date'],
+  ])('%# names the key path', (metadata, message) => {
+    expect(() => metadataToWire(metadata as never)).toThrow(message)
+  })
+
+  test('bigint is converted at any depth without changing the input', () => {
+    const metadata = { a: { b: [1n, 2] }, c: { d: 1 } }
+    const wire = metadataToWire(metadata) as typeof metadata
+    expect(wire as unknown).toEqual({ a: { b: [1, 2] }, c: { d: 1 } })
+    expect(wire.c).toBe(metadata.c)
+    expect(metadata.a.b[0]).toBe(1n)
+  })
+
+  test('a valid Date is left for JSON to write as an ISO string', () => {
+    const metadata = { a: { when: new Date(ms) }, list: [true, null, 'x'] }
+    const wire = metadataToWire(metadata as never)
+    expect(wire as unknown).toBe(metadata)
+    expect(JSON.stringify(wire)).toBe(
+      '{"a":{"when":"2026-12-23T10:20:30.123Z"},"list":[true,null,"x"]}',
+    )
+  })
+})
+
 describe('filters', () => {
   test('converts the dates and keeps the options', () => {
     expect(

@@ -78,30 +78,53 @@ public func metadataToJSON(_ metadata: [String: MetadataValue]) -> Data {
 ///
 /// Keys with a `null` value are left out: HealthKit has no null.
 public func metadataFromJSON(_ json: Data) throws -> [String: Any]? {
-  let value = try JSONSerialization.jsonObject(with: json, options: .fragmentsAllowed)
-  if value is NSNull {
+  switch try JSONDecoder().decode(MetadataValue.self, from: json) {
+  case .null:
     return nil
-  }
-  guard let dictionary = value as? [String: Any] else {
+  case .object(let object):
+    return object.compactMapValues(\.healthKitValue)
+  default:
     throw makeRuntimeError("metadata must be an object")
   }
-  return dictionary.compactMapValues(healthKitValue)
 }
 
-/// `JSONSerialization` returns booleans and numbers both as `NSNumber`, and
-/// whole numbers as integers. JS has only booleans and doubles, so hand
-/// HealthKit exactly those.
-private func healthKitValue(_ value: Any) -> Any? {
-  switch value {
-  case is NSNull:
-    return nil
-  case let number as NSNumber:
-    return CFGetTypeID(number) == CFBooleanGetTypeID() ? number.boolValue : number.doubleValue
-  case let array as [Any]:
-    return array.compactMap(healthKitValue)
-  case let object as [String: Any]:
-    return object.compactMapValues(healthKitValue)
-  default:
-    return value
+/// Decoded with `JSONDecoder` because `JSONSerialization` is off by an ulp for
+/// many doubles. The decoder is strict about types: a JSON boolean is never a
+/// number, or the other way around. JS has only doubles, so numbers are doubles.
+extension MetadataValue: Decodable {
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    if container.decodeNil() {
+      self = .null
+    } else if let string = try? container.decode(String.self) {
+      self = .string(string)
+    } else if let bool = try? container.decode(Bool.self) {
+      self = .bool(bool)
+    } else if let number = try? container.decode(Double.self) {
+      self = .number(number)
+    } else if let array = try? container.decode([MetadataValue].self) {
+      self = .array(array)
+    } else {
+      self = .object(try container.decode([String: MetadataValue].self))
+    }
+  }
+
+  fileprivate var healthKitValue: Any? {
+    switch self {
+    case .null:
+      return nil
+    case .bool(let bool):
+      return bool
+    case .number(let number):
+      return number
+    case .int64(let int64):
+      return int64
+    case .string(let string):
+      return string
+    case .array(let array):
+      return array.compactMap(\.healthKitValue)
+    case .object(let object):
+      return object.compactMapValues(\.healthKitValue)
+    }
   }
 }
