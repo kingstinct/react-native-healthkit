@@ -3,8 +3,8 @@
 ## Requirements
 
 - Peer dependencies: `react >= 19`, `react-native >= 0.88`, and exactly `1.0.0-nightly.145.g8bde43445887` of both `react-native-nitro-modules` and `nitro-core`. Nitro v1 is a prerelease, so version ranges don't match it.
-- The iOS app must use **Swift Package Manager**. CocoaPods is not supported. For CocoaPods, React Native below 0.88 or Expo below SDK 59, use version 16 of this library.
-- Expo: SDK 59 (in beta) with `"ios": { "useCocoaPods": false }`. Without that line an existing project stays on CocoaPods.
+- The iOS app must use **Swift Package Manager**. CocoaPods is not supported. For CocoaPods, React Native below 0.88 or Expo below SDK 58, use version 16 of this library.
+- Expo: SDK 59 (in beta) with `"ios": { "useCocoaPods": false }`. Without that line an existing project stays on CocoaPods. SDK 58 has an experimental SwiftPM setting, which is untested with this library.
 - Xcode 27 (Swift 6.4).
 - iOS 16 or later (and visionOS). Raise the app's deployment target: React Native's template sets 15.1, which fails with "requires minimum platform version 16.0". Expo SDK 59 sets 16.4. HealthKit is not available on iPad before iPadOS 17, so always check `isHealthDataAvailable()`.
 - **Not Expo Go.** Use a [development build](https://docs.expo.dev/develop/development-builds/introduction/).

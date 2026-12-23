@@ -30,14 +30,14 @@ This version is built on Nitro v1, which is still in prerelease:
 | | Minimum |
 | --- | --- |
 | React Native | 0.88, with the iOS app on Swift Package Manager (CocoaPods is not supported) |
-| Expo | SDK 59 (in beta), with `"useCocoaPods": false` |
+| Expo | SDK 59 (in beta), with `"useCocoaPods": false`. SDK 58's SwiftPM preview is untested |
 | iOS | 16.0 |
 | Xcode | 27 (Swift 6.4) |
 | `react-native-nitro-modules` and `nitro-core` | exactly `1.0.0-nightly.145.g8bde43445887` |
 
 Your app's iOS deployment target has to be at least 16.0. The React Native template still sets 15.1; Expo SDK 59 already sets 16.4.
 
-If you use an older React Native, CocoaPods or an older Expo SDK, stay on version 16.
+If you use an older React Native, CocoaPods or Expo SDK 57 or older, stay on version 16.
 
 [`@react-native-healthkit/core`](packages/core) holds the code shared with [`@react-native-healthkit/health-records`](packages/health-records): types, config plugin building blocks and the `ReactNativeHealthkitCore` Swift package. It is a regular dependency pinned to an exact version, so your package manager installs the matching copy for you and React Native links it for you.
 
