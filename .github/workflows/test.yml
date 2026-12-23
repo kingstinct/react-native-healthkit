@@ -201,7 +201,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.healthkit_contracts == 'true'
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -274,6 +274,8 @@ jobs:
         run: bun run test:contracts
         env:
           CONTRACT_DIAGNOSTICS_DIR: ${{ runner.temp }}/healthkit-contract-diagnostics
+          # A first launch on a freshly booted simulator has taken close to five minutes here.
+          REPORT_TIMEOUT_SECONDS: 600
 
       - name: Upload contract diagnostics
         if: failure() && matrix.contracts
