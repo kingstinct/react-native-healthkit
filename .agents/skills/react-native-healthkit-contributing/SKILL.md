@@ -25,7 +25,7 @@ apps/example             Expo Router app (prebuild → ios/RNHealthKit.xcworkspa
 
 - **Core has no Nitro specs.** Packages import core's TS types into their specs, and nitrogen generates a per-package Swift copy of them. So **core must be built first** (`bun run build:core`) before codegen, typecheck or builds of the other packages. `bun install` does this in `postinstall`.
 - Put code in core **only when both packages need it**. Core Swift must be `public`.
-- **Core's native code never imports NitroModules.** It returns plain Swift (`MetadataValue`, `HealthKitCoreError`), and each package converts metadata to and from Nitro's `AnyMap` in its own `ios/AnyMapConversion.swift`. Keep Objective-C(++) in `packages/core/ios/ObjC` and Swift outside it: SwiftPM can't compile both in one target.
+- **Core's native code never imports NitroModules.** It returns plain Swift (`MetadataValue`, `HealthKitCoreError`), and each package converts between that and Nitro's `AnyMap` in its own `ios/AnyMapConversion.swift` (health-records only converts to it). Keep Objective-C(++) in `packages/core/ios/ObjC` and Swift outside it: SwiftPM can't compile both in one target.
 - All three packages share **one version** (changesets `fixed`), and the pods pin core to the exact same version.
 - Identifiers, units, category value enums and metadata key maps are **generated from the iOS SDK**. Never hand-edit `src/generated/*`.
 

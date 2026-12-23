@@ -19,21 +19,23 @@ public let coreLogPrefix = "[react-native-healthkit]"
 ///
 /// Nitro turns a Swift error into a JS one with `String(describing: error)`
 /// (`Error.toCpp()`), for synchronous throws and rejected promises alike, so
-/// `description` has to be exactly the message. `errorDescription` makes
-/// `localizedDescription` the same text.
+/// `description` has to be exactly the text JS should see, prefix included.
+/// `localizedDescription` leaves the prefix out, since the log helpers add it.
 public struct HealthKitCoreError: LocalizedError, CustomStringConvertible {
   public let message: String
+  public let prefix: String
 
-  public init(_ message: String) {
+  public init(_ message: String, prefix: String = coreLogPrefix) {
     self.message = message
+    self.prefix = prefix
   }
 
-  public var description: String { message }
+  public var description: String { "\(prefix) \(message)" }
   public var errorDescription: String? { message }
 }
 
 public func makeRuntimeError(_ message: String, prefix: String = coreLogPrefix) -> Error {
-  return HealthKitCoreError("\(prefix) \(message)")
+  return HealthKitCoreError(message, prefix: prefix)
 }
 
 public func logWarning(_ message: String, prefix: String = coreLogPrefix) {

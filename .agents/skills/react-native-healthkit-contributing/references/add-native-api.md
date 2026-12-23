@@ -72,7 +72,7 @@ class CoreModule: HybridCoreModuleSpec {
   - identifier → type: `TypeIdentifiers.swift`
   - filter → `NSPredicate`: `Predicates.swift`, plus `PredicateHelpers.swift` in the package
   - anchors: `Anchors.swift`
-  - metadata serialization: `MetadataSerialization.swift`; to and from Nitro's `AnyMap`: `AnyMapConversion.swift` in the package (`serializeMetadata`, `anyMapToDictionary`)
+  - metadata serialization: `MetadataSerialization.swift`; to and from Nitro's `AnyMap`: `AnyMapConversion.swift` in the package (`anyMapFromMetadata`, `anyMapToDictionary`)
   - Objective-C exception safety: `runCatchingObjCExceptions`, `parseUnitStringSafe`
 - Returning native objects that need follow-up calls? Make them a HybridObject proxy like `WorkoutProxy`, and report `memorySize`. Otherwise return plain structs.
 - Run `bun run swiftlint` (config: `.swiftlint.yml`).
