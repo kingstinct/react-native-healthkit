@@ -34,6 +34,11 @@
   },
   "files": [
     "src",
+    "!src/**/*.test.ts",
+    "!src/test-setup.ts",
+    "!src/test-utils.ts",
+    "!src/type-tests",
+    "!lib/*/type-tests",
     "react-native.config.js",
     "lib/commonjs",
     "lib/module",

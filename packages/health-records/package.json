@@ -34,6 +34,7 @@
   },
   "files": [
     "src",
+    "!src/**/*.test.ts",
     "react-native.config.js",
     "lib/commonjs",
     "lib/module",
