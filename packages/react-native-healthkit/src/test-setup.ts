@@ -53,6 +53,14 @@ const mockModule = {
   areObjectTypesAvailableAsync: jest.fn(),
   getEarliestAuthorizedSampleDates: jest.fn(),
   queryStateOfMindSamples: jest.fn(),
+  queryMedicationEvents: jest.fn(),
+  queryMedicationEventsWithAnchor: jest.fn(),
+  queryStatisticsForQuantitySeparateBySource: jest.fn(),
+  queryStatisticsCollectionForQuantitySeparateBySource: jest.fn(),
+  queryCorrelationSamplesWithAnchor: jest.fn(),
+  queryElectrocardiogramSamples: jest.fn(),
+  queryElectrocardiogramSamplesWithAnchor: jest.fn(),
+  queryStateOfMindSamplesWithAnchor: jest.fn(),
   workoutSessionMirroringStartHandler: jest.fn(),
 }
 

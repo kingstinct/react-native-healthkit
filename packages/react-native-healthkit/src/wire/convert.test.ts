@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, jest, test } from 'bun:test'
 import {
+  CategoryTypes,
   Characteristics,
   Core,
   CorrelationTypes,
+  Electrocardiograms,
+  HeartbeatSeries,
   Medication,
   QuantityTypes,
   StateOfMind,
@@ -442,6 +445,142 @@ describe('workouts', () => {
     ).toBeUndefined()
     expect((await result.getAllStatistics())[heartRate]?.endDate).toEqual(end)
     expect((await result.getWorkoutPlan())?.id).toBe('plan')
+  })
+})
+
+describe('invalid arguments reject', () => {
+  const sample = {
+    quantityType: heartRate,
+    quantity: 1,
+    unit: 'count/min',
+    startDate: invalid,
+    endDate: end,
+  }
+  const filter = { date: { startDate: invalid } }
+  const options = { limit: 1, filter }
+  const step = { day: 1 }
+  const workout = workoutFromWire(
+    createWorkout({ saveWorkoutRoute: jest.fn() }),
+  )
+
+  // Every Promise-returning override that has something to convert
+  const calls: Record<string, () => Promise<unknown>> = {
+    querySources: () => Core.querySources(heartRate, filter),
+    deleteObjects: () => Core.deleteObjects(heartRate, filter),
+    queryActivitySummary: () => Core.queryActivitySummary(filter),
+    queryMedicationEvents: () => Medication.queryMedicationEvents(options),
+    queryMedicationEventsWithAnchor: () =>
+      Medication.queryMedicationEventsWithAnchor(options),
+    saveWorkoutSample: () =>
+      Workouts.saveWorkoutSample(
+        WorkoutActivityType.running,
+        [sample],
+        start,
+        end,
+      ),
+    queryWorkoutSamples: () => Workouts.queryWorkoutSamples(options),
+    queryWorkoutSamplesWithAnchor: () =>
+      Workouts.queryWorkoutSamplesWithAnchor(options),
+    saveQuantitySample: () =>
+      QuantityTypes.saveQuantitySample(heartRate, 'count/min', 1, invalid, end),
+    queryQuantitySamples: () =>
+      QuantityTypes.queryQuantitySamples(heartRate, options),
+    queryQuantitySamplesWithAnchor: () =>
+      QuantityTypes.queryQuantitySamplesWithAnchor(heartRate, options),
+    queryStatisticsForQuantity: () =>
+      QuantityTypes.queryStatisticsForQuantity(heartRate, [], { filter }),
+    queryStatisticsForQuantitySeparateBySource: () =>
+      QuantityTypes.queryStatisticsForQuantitySeparateBySource(heartRate, [], {
+        filter,
+      }),
+    queryStatisticsCollectionForQuantity: () =>
+      QuantityTypes.queryStatisticsCollectionForQuantity(
+        heartRate,
+        [],
+        invalid,
+        step,
+      ),
+    queryStatisticsCollectionForQuantitySeparateBySource: () =>
+      QuantityTypes.queryStatisticsCollectionForQuantitySeparateBySource(
+        heartRate,
+        [],
+        invalid,
+        step,
+      ),
+    saveCategorySample: () =>
+      CategoryTypes.saveCategorySample(
+        'HKCategoryTypeIdentifierFever',
+        1,
+        invalid,
+        end,
+      ),
+    queryCategorySamples: () =>
+      CategoryTypes.queryCategorySamples(
+        'HKCategoryTypeIdentifierFever',
+        options,
+      ),
+    queryCategorySamplesWithAnchor: () =>
+      CategoryTypes.queryCategorySamplesWithAnchor(
+        'HKCategoryTypeIdentifierFever',
+        options,
+      ),
+    saveCorrelationSample: () =>
+      CorrelationTypes.saveCorrelationSample(
+        'HKCorrelationTypeIdentifierFood',
+        [sample],
+        start,
+        end,
+      ),
+    queryCorrelationSamples: () =>
+      CorrelationTypes.queryCorrelationSamples(
+        'HKCorrelationTypeIdentifierFood',
+        options,
+      ),
+    queryCorrelationSamplesWithAnchor: () =>
+      CorrelationTypes.queryCorrelationSamplesWithAnchor(
+        'HKCorrelationTypeIdentifierFood',
+        options,
+      ),
+    queryElectrocardiogramSamples: () =>
+      Electrocardiograms.queryElectrocardiogramSamples(options),
+    queryElectrocardiogramSamplesWithAnchor: () =>
+      Electrocardiograms.queryElectrocardiogramSamplesWithAnchor({
+        ...options,
+        includeVoltages: false,
+      }),
+    queryHeartbeatSeriesSamples: () =>
+      HeartbeatSeries.queryHeartbeatSeriesSamples(options),
+    queryHeartbeatSeriesSamplesWithAnchor: () =>
+      HeartbeatSeries.queryHeartbeatSeriesSamplesWithAnchor(options),
+    queryStateOfMindSamples: () => StateOfMind.queryStateOfMindSamples(options),
+    queryStateOfMindSamplesWithAnchor: () =>
+      StateOfMind.queryStateOfMindSamplesWithAnchor(options),
+    saveStateOfMindSample: () =>
+      StateOfMind.saveStateOfMindSample(invalid, 1, 0, [], []),
+    saveWorkoutRoute: () =>
+      workout.saveWorkoutRoute([
+        {
+          altitude: 1,
+          course: 1,
+          date: invalid,
+          horizontalAccuracy: 1,
+          latitude: 1,
+          longitude: 1,
+          speed: 1,
+          verticalAccuracy: 1,
+        },
+      ]),
+  }
+
+  test.each(Object.keys(calls))('%s', async (name) => {
+    // A synchronous throw would fail here, outside the promise
+    const promise = calls[name]?.()
+    const error = await promise?.then(
+      () => undefined,
+      (reason: unknown) => reason,
+    )
+    expect(error).toBeInstanceOf(RangeError)
+    expect(String(error)).toContain('is an invalid Date')
   })
 })
 

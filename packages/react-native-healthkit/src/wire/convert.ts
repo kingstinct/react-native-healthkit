@@ -311,20 +311,24 @@ const createWorkoutPrototype = () =>
       activities: (activities?: readonly Wire.WorkoutActivity[]) =>
         activities?.map(workoutActivityFromWire),
     },
+    // `async`, so that an invalid argument rejects instead of throwing
     methods: {
       toJSON: (native) => (key?: string) => workoutSampleFromWire(native(key)),
       saveWorkoutRoute:
-        (native) => (locations: readonly Public.LocationForSaving[]) =>
+        (native) => async (locations: readonly Public.LocationForSaving[]) =>
           native(locations.map(locationForSavingToWire)),
-      getWorkoutRoutes: (native) => () =>
+      getWorkoutRoutes: (native) => async () =>
         native().then((routes) => routes.map(workoutRouteFromWire)),
       getStatistic:
         (native) =>
-        (quantityType: Public.QuantityTypeIdentifier, unitOverride?: string) =>
+        async (
+          quantityType: Public.QuantityTypeIdentifier,
+          unitOverride?: string,
+        ) =>
           native(quantityType, unitOverride).then(
             (statistics) => statistics && statisticsFromWire(statistics),
           ),
-      getAllStatistics: (native) => () =>
+      getAllStatistics: (native) => async () =>
         native().then((statistics) =>
           recordFromWire(statistics, statisticsFromWire),
         ),
