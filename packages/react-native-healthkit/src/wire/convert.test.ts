@@ -210,15 +210,14 @@ describe('modules', () => {
       start,
       invalid,
     )
-    expect(promise).rejects.toThrow('end is an invalid Date')
-    await promise.catch(() => undefined)
+    await expect(promise).rejects.toThrow('end is an invalid Date')
     expect(save).not.toHaveBeenCalled()
   })
 
   test('native rejections pass through unchanged', async () => {
     const error = new Error('[react-native-healthkit] nope')
     mockNative('queryQuantitySamples').mockReturnValue(Promise.reject(error))
-    expect(
+    await expect(
       QuantityTypes.queryQuantitySamples(heartRate, { limit: 1 }),
     ).rejects.toBe(error)
   })
