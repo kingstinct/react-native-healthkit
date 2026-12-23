@@ -9,10 +9,12 @@ Built on [Nitro Modules](https://nitro.margelo.com) and designed to sit next to 
 ## Installation
 
 ```sh
-bun add @react-native-healthkit/health-records react-native-nitro-modules
+bun add @react-native-healthkit/health-records react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887
 ```
 
-`@react-native-healthkit/core` holds the code shared with `@kingstinct/react-native-healthkit`. It is a regular dependency pinned to an exact version, so it is installed for you and cannot drift. In a bare React Native app, add it to your own `package.json` as well, because the React Native CLI only autolinks packages listed there.
+`@react-native-healthkit/core` holds the code shared with `@kingstinct/react-native-healthkit`. It is a regular dependency pinned to an exact version, so it is installed for you and cannot drift.
+
+Requires React Native 0.88 with Swift Package Manager (CocoaPods is not supported), a deployment target of iOS 16 and Xcode 27. The Nitro packages are prereleases, so install exactly the version above.
 
 ### Expo
 
@@ -37,7 +39,7 @@ Then run `npx expo prebuild`.
 
 ### Bare React Native
 
-1. `cd ios && pod install`
+1. `npx react-native spm`, or `npx react-native spm add --deintegrate` if the project still uses CocoaPods.
 2. Enable the **HealthKit** capability with **Clinical Health Records** checked in Xcode (this adds `health-records` to the `com.apple.developer.healthkit.access` entitlement array).
 3. Add `NSHealthClinicalHealthRecordsShareUsageDescription` to your Info.plist.
 
@@ -136,7 +138,7 @@ await configureBackgroundTypes(
 subscribeToClinicalRecordChanges('HKClinicalTypeIdentifierLabResultRecord', refetch)
 ```
 
-Bare React Native: enable the HealthKit **Background Delivery** entitlement; the launch hook is part of the pod.
+Bare React Native: enable the HealthKit **Background Delivery** entitlement; the launch hook is part of the package.
 
 ## Testing
 

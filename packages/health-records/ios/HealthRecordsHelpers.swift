@@ -10,7 +10,8 @@
 import Foundation
 import HealthKit
 import NitroModules
-import ReactNativeHealthkitCore
+// Public, because the generated structs are public and conform to its protocols
+public import ReactNativeHealthkitCore
 
 let logPrefix = "[react-native-healthkit/health-records]"
 
@@ -78,6 +79,10 @@ extension PredicateWithMetadataKey: MetadataPredicateConvertible {
   }
 
   public var metadataValue: Any? {
+    if let dateValue = dateValue {
+      return Date(epochMilliseconds: dateValue)
+    }
+
     switch value {
     case .first(let boolValue):
       return NSNumber(value: boolValue ? 1 : 0)
@@ -85,8 +90,6 @@ extension PredicateWithMetadataKey: MetadataPredicateConvertible {
       return stringValue
     case .third(let doubleValue):
       return NSNumber(value: doubleValue)
-    case .fourth(let dateValue):
-      return dateValue
     case nil:
       return nil
     }
@@ -163,10 +166,10 @@ func createPredicateForClinicalRecords(_ filter: FilterForClinicalRecords?) -> N
   }
 
   let base = FilterForClinicalRecordsBase(
-    uuid: filter.uuid,
-    uuids: filter.uuids,
     metadata: filter.metadata,
     date: filter.date,
+    uuid: filter.uuid,
+    uuids: filter.uuids,
     fhirResourceType: filter.fhirResourceType
   )
 
