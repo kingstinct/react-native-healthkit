@@ -673,6 +673,14 @@
       "legacy": false
     },
     {
+      "name": "HKQuantityTypeIdentifierHipCircumference",
+      "ios": "27.3",
+      "canonicalUnit": "m",
+      "aggregationStyle": "Discrete (Arithmetic)",
+      "writeable": true,
+      "legacy": false
+    },
+    {
       "name": "HKQuantityTypeIdentifierInhalerUsage",
       "ios": "8.0",
       "canonicalUnit": "count",
