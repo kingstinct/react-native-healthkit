@@ -156,13 +156,15 @@ export type WorkoutProxyTyped = Omit<
 > &
   WorkoutSampleTyped & {
     toJSON(key?: string): WorkoutSampleTyped
-    /** Missing statistics are omitted. Invalid types or units appear in errors. */
+    /**
+     * Reads the requested statistics with explicit units in one native call.
+     * Missing statistics are omitted. Invalid types or units appear in errors.
+     * Requires iOS 16; on earlier versions both maps are empty.
+     */
     getStatistics<K extends QuantityTypeIdentifier>(
       units: { [T in K]: UnitForIdentifier<T> },
     ): Promise<{
-      readonly statistics: Partial<
-        Record<QuantityTypeIdentifier, QueryStatisticsResponse>
-      >
-      readonly errors: Partial<Record<QuantityTypeIdentifier, string>>
+      readonly statistics: Partial<Record<K, QueryStatisticsResponse>>
+      readonly errors: Partial<Record<K, string>>
     }>
   }

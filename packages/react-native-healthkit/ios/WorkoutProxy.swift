@@ -212,7 +212,7 @@ class WorkoutProxy: HybridWorkoutProxySpec {
               statistics[identifier] = serializeStatistics(gottenStats: stats, unit: unit)
             }
           } catch {
-            errors[identifier] = error.localizedDescription
+            errors[identifier] = String(describing: error)
           }
         }
       }

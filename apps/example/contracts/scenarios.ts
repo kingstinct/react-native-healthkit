@@ -324,6 +324,22 @@ const workoutScenario: ContractScenario = {
         throw new Error('Batched statistics differ from the saved workout')
       }
 
+      // One incompatible unit must be reported without dropping valid reads.
+      const mixed = await roundTripped.getStatistics({
+        [distance]: 'm',
+        [heart]: 'kcal' as 'count/min',
+      })
+      if (
+        mixed.statistics[distance]?.sumQuantity?.quantity !==
+          single?.sumQuantity?.quantity ||
+        mixed.errors[distance] !== undefined ||
+        !mixed.errors[heart]?.includes('kcal')
+      ) {
+        throw new Error(
+          `Expected only ${heart} to fail with its unit, got ${JSON.stringify(mixed.errors)}`,
+        )
+      }
+
       if (roundTrippedJson.metadata.HKWorkoutBrandName !== 'contract-harness') {
         throw new Error('Expected HKWorkoutBrandName to survive round-trip')
       }
@@ -334,7 +350,7 @@ const workoutScenario: ContractScenario = {
         workoutScenario.id,
         workoutScenario.title,
         roundTrippedJson,
-        ['saveWorkoutSample', 'queryWorkoutSamples'],
+        ['saveWorkoutSample', 'queryWorkoutSamples', 'getStatistics'],
       )
     } catch (error) {
       return failure(workoutScenario.id, workoutScenario.title, error)
