@@ -31,17 +31,17 @@ func serializeQuantityTyped(unit: HKUnit, quantity: HKQuantity) -> Quantity {
 func serializeQuantitySample(sample: HKQuantitySample, unit: HKUnit) throws -> QuantitySample {
   if let quantityType = QuantityTypeIdentifier(fromString: sample.quantityType.identifier) {
     return QuantitySample(
-      quantityType: quantityType,
-      quantity: sample.quantity.doubleValue(for: unit),
-      unit: unit.unitString,
+      startDate: sample.startDate.epochMilliseconds,
+      endDate: sample.endDate.epochMilliseconds,
+      metadata: serializeMetadata(sample.metadata),
       sampleType: serializeSampleType(sample.sampleType),
-      startDate: sample.startDate,
-      endDate: sample.endDate,
       hasUndeterminedDuration: sample.hasUndeterminedDuration,
       uuid: sample.uuid.uuidString,
       sourceRevision: serializeSourceRevision(sample.sourceRevision),
       device: serializeDevice(hkDevice: sample.device),
-      metadata: serializeMetadata(sample.metadata)
+      quantityType: quantityType,
+      quantity: sample.quantity.doubleValue(for: unit),
+      unit: unit.unitString
     )
   }
   throw runtimeErrorWithPrefix(
@@ -50,35 +50,25 @@ func serializeQuantitySample(sample: HKQuantitySample, unit: HKUnit) throws -> Q
 
 func serializeDeletedSample(sample: HKDeletedObject) -> DeletedSample {
   return DeletedSample(
-    uuid: sample.uuid.uuidString,
-    metadata: serializeMetadata(sample.metadata)
+    metadata: serializeMetadata(sample.metadata),
+    uuid: sample.uuid.uuidString
   )
 }
 
 func serializeCategorySample(sample: HKCategorySample) -> CategorySample {
   return CategorySample(
-    categoryType: CategoryTypeIdentifier(
-      fromString: categoryTypeIdentifierName(
-        fromHealthKitIdentifier: sample.categoryType.identifier))!,
-    value: Double(sample.value),
+    startDate: sample.startDate.epochMilliseconds,
+    endDate: sample.endDate.epochMilliseconds,
+    metadata: serializeMetadata(sample.metadata),
     sampleType: serializeSampleType(sample.sampleType),
-    startDate: sample.startDate,
-    endDate: sample.endDate,
     hasUndeterminedDuration: sample.hasUndeterminedDuration,
     uuid: sample.uuid.uuidString,
     sourceRevision: serializeSourceRevision(sample.sourceRevision),
     device: serializeDevice(hkDevice: sample.device),
-    metadata: serializeMetadata(sample.metadata)
-  )
-}
-
-/// Wraps an `HKSource` in a proxy HybridObject. Only use this where the
-/// caller explicitly asks for a source handle (`querySources`,
-/// `currentAppSource`); everything embedded in serialized values should use
-/// `serializeSourceStruct` so that no per-sample native object is allocated.
-func serializeSource(_ source: HKSource) -> SourceProxy {
-  return SourceProxy(
-    source: source
+    categoryType: CategoryTypeIdentifier(
+      fromString: categoryTypeIdentifierName(
+        fromHealthKitIdentifier: sample.categoryType.identifier))!,
+    value: Double(sample.value)
   )
 }
 
@@ -216,22 +206,6 @@ func serializeUnknownQuantity(quantity: HKQuantity) -> [String: MetadataValue]? 
   }
 
   return nil
-}
-
-private let metadataSerializationOptions = MetadataSerializationOptions(
-  isBooleanKey: isKnownBooleanMetadataKey,
-  isNumericKey: isKnownNumericMetadataKey,
-  serializeQuantity: { quantity in
-    if let serialized = serializeUnknownQuantity(quantity: quantity) {
-      return .object(serialized)
-    }
-    return nil
-  }
-)
-
-func serializeMetadata(_ metadata: [String: Any]?) -> AnyMap {
-  return anyMapFromMetadata(
-    ReactNativeHealthkitCore.serializeMetadata(metadata, options: metadataSerializationOptions))
 }
 
 func serializeDevice(hkDevice: HKDevice?) -> Device? {

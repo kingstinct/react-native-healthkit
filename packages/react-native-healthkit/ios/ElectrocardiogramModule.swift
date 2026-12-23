@@ -29,20 +29,20 @@ private func serializeECGSample(sample: HKElectrocardiogram, includeVoltages: Bo
     : nil
 
   return ElectrocardiogramSample(
+    startDate: sample.startDate.epochMilliseconds,
+    endDate: sample.endDate.epochMilliseconds,
+    metadata: serializeMetadata(sample.metadata),
+    sampleType: serializeSampleType(sample.sampleType),
+    hasUndeterminedDuration: sample.hasUndeterminedDuration,
+    uuid: sample.uuid.uuidString,
+    sourceRevision: serializeSourceRevision(sample.sourceRevision),
+    device: serializeDevice(hkDevice: sample.device),
     classification: serializeClassification(sample.classification),
     symptomsStatus: serializeSymptomsStatus(sample.symptomsStatus),
     averageHeartRateBpm: avgHR,
     samplingFrequencyHz: freqHz,
     numberOfVoltageMeasurements: Double(sample.numberOfVoltageMeasurements),
-    voltages: voltages,
-    sampleType: serializeSampleType(sample.sampleType),
-    startDate: sample.startDate,
-    endDate: sample.endDate,
-    hasUndeterminedDuration: sample.hasUndeterminedDuration,
-    uuid: sample.uuid.uuidString,
-    sourceRevision: serializeSourceRevision(sample.sourceRevision),
-    device: serializeDevice(hkDevice: sample.device),
-    metadata: serializeMetadata(sample.metadata)
+    voltages: voltages
   )
 }
 
@@ -100,13 +100,13 @@ func serializeClassification(_ classification: HKElectrocardiogram.Classificatio
   }
 }
 
-class ElectrocardiogramModule: HybridElectrocardiogramModuleSpec {
+final class ElectrocardiogramModule: HybridElectrocardiogramModuleSpec {
 
   // Query (simple)
   func queryElectrocardiogramSamples(
     options: ECGQueryOptionsWithSortOrder
-  ) -> Promise<[ElectrocardiogramSample]> {
-    return Promise.async {
+  ) -> any Promise<[ElectrocardiogramSample]> {
+    return .async {
       let predicate = createPredicateForSamples(options.filter)
       let sortDescriptors = getSortDescriptors(ascending: options.ascending)
       let includeVoltages = options.includeVoltages ?? false
@@ -143,8 +143,8 @@ class ElectrocardiogramModule: HybridElectrocardiogramModuleSpec {
   // Query (anchored)
   func queryElectrocardiogramSamplesWithAnchor(
     options: ECGQueryOptionsWithAnchor
-  ) -> Promise<ElectrocardiogramSamplesWithAnchorResponse> {
-    return Promise.async {
+  ) -> any Promise<ElectrocardiogramSamplesWithAnchorResponse> {
+    return .async {
       let predicate = createPredicateForSamples(options.filter)
       let includeVoltages = options.includeVoltages
 

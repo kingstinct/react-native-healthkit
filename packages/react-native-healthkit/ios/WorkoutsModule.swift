@@ -16,7 +16,7 @@ func mapLocations(from locations: [LocationForSaving]) -> [CLLocation] {
     let verticalAccuracy = location.verticalAccuracy
     let course = location.course
     let speed = location.speed
-    let timestamp = location.date
+    let timestamp = Date(epochMilliseconds: location.date)
 
     let clLocation = CLLocation(
       coordinate: CLLocationCoordinate2D(
@@ -35,13 +35,13 @@ func mapLocations(from locations: [LocationForSaving]) -> [CLLocation] {
   }
 }
 
-class WorkoutsModule: HybridWorkoutsModuleSpec {
-  func startWatchAppWithWorkoutConfiguration(workoutConfiguration: WorkoutConfiguration) -> Promise<
+final class WorkoutsModule: HybridWorkoutsModuleSpec {
+  func startWatchAppWithWorkoutConfiguration(workoutConfiguration: WorkoutConfiguration) -> any Promise<
     Bool
   > {
     let configuration = parseWorkoutConfiguration(workoutConfiguration)
 
-    return Promise.async {
+    return .async {
       try await withCheckedThrowingContinuation { continuation in
         healthStore.startWatchApp(with: configuration) { success, error in
           DispatchQueue.main.async {
@@ -58,8 +58,8 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
     }
   }
 
-  func queryWorkoutSamples(options: WorkoutQueryOptions) -> Promise<[HybridWorkoutProxySpec]> {
-    return Promise.async {
+  func queryWorkoutSamples(options: WorkoutQueryOptions) -> any Promise<[any HybridWorkoutProxySpec]> {
+    return .async {
       let predicate = createPredicateForWorkout(options.filter)
       return try await sampleQueryAsync(
         sampleType: .workoutType(),
@@ -68,7 +68,7 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
         sortDescriptors: getSortDescriptors(ascending: options.ascending)
       ).compactMap { s in
         if let workout = s as? HKWorkout {
-          return WorkoutProxy.init(
+          return try WorkoutProxy.init(
             workout: workout
           )
         }
@@ -81,20 +81,23 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
   func saveWorkoutSample(
     workoutActivityType: WorkoutActivityType,
     quantities: [QuantitySampleForSaving],
-    startDate: Date,
-    endDate: Date,
+    startDate: Double,
+    endDate: Double,
     totals: WorkoutTotals?,
-    metadata: AnyMap?
-  ) -> Promise<HybridWorkoutProxySpec> {
-    return Promise.async {
+    metadata: AnyJSON
+  ) -> any Promise<any HybridWorkoutProxySpec> {
+    return .async {
       let type = try initializeWorkoutActivityType(UInt(workoutActivityType.rawValue))
+
+      let startDate = Date(epochMilliseconds: startDate)
+      let endDate = Date(epochMilliseconds: endDate)
 
       // ensure that start date is before end date
       if startDate > endDate {
         throw runtimeErrorWithPrefix("endDate must not be less than startDate")
       }
 
-      let metadataDeserialized = metadata != nil ? anyMapToDictionary(metadata!) : nil
+      let metadataDeserialized = try deserializeMetadata(metadata)
 
       var totalEnergyBurned: HKQuantity?
       var totalDistance: HKQuantity?
@@ -105,8 +108,8 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
         let type = try initializeQuantityType(quantity.quantityType.stringValue)
         let unitStr = quantity.unit
         let quantityVal = quantity.quantity
-        let quantityStart = quantity.startDate
-        let quantityEnd = quantity.endDate
+        let quantityStart = Date(epochMilliseconds: quantity.startDate)
+        let quantityEnd = Date(epochMilliseconds: quantity.endDate)
         let unit = try parseUnitStringSafe(unitStr)
         let quantity = HKQuantity.init(unit: unit, doubleValue: quantityVal)
 
@@ -214,16 +217,16 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
         }
       }) as Void
 
-      return WorkoutProxy.init(
+      return try WorkoutProxy.init(
         workout: workout
       )
     }
   }
 
-  func queryWorkoutSamplesWithAnchor(options: WorkoutQueryOptionsWithAnchor) -> Promise<
+  func queryWorkoutSamplesWithAnchor(options: WorkoutQueryOptionsWithAnchor) -> any Promise<
     QueryWorkoutSamplesWithAnchorResponse
   > {
-    return Promise.async {
+    return .async {
       let predicate = createPredicateForWorkout(options.filter)
 
       let response = try await sampleAnchoredQueryAsync(
@@ -233,9 +236,9 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
         predicate: predicate
       )
 
-      let workoutProxies = response.samples.compactMap { s in
+      let workoutProxies = try response.samples.compactMap { s in
         if let workout = s as? HKWorkout {
-          return WorkoutProxy.init(
+          return try WorkoutProxy.init(
             workout: workout
           )
         }

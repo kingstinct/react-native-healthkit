@@ -1,4 +1,4 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { type HybridObject, iOS } from 'nitro-core'
 import type {
   BiologicalSex,
   BloodType,
@@ -6,16 +6,23 @@ import type {
   WheelchairUse,
 } from '../types/Characteristics'
 
-export interface CharacteristicTypeModule
-  extends HybridObject<{ ios: 'swift' }> {
+export * from '#nitro/CharacteristicTypeModule'
+
+@iOS({
+  language: 'swift',
+  implementation: { className: 'CharacteristicTypeModule' },
+})
+export declare class CharacteristicTypeModule extends HybridObject {
+  constructor()
+
   getBloodType(): BloodType
-  getDateOfBirth(): Date | undefined
+  getDateOfBirth(): number | undefined
   getBiologicalSex(): BiologicalSex
   getFitzpatrickSkinType(): FitzpatrickSkinType
   getWheelchairUse(): WheelchairUse
 
   getBloodTypeAsync(): Promise<BloodType>
-  getDateOfBirthAsync(): Promise<Date | undefined>
+  getDateOfBirthAsync(): Promise<number | undefined>
   getBiologicalSexAsync(): Promise<BiologicalSex>
   getFitzpatrickSkinTypeAsync(): Promise<FitzpatrickSkinType>
   getWheelchairUseAsync(): Promise<WheelchairUse>

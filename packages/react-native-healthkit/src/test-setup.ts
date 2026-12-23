@@ -56,16 +56,80 @@ const mockModule = {
   workoutSessionMirroringStartHandler: jest.fn(),
 }
 
-await mock.module('react-native-nitro-modules', () => ({
-  NitroModules: {
-    createHybridObject: jest.fn((moduleName: string) => {
-      if (moduleName === 'CoreModule') {
-        return mockModule
-      }
-      return mockModule
-    }),
-  },
-}))
+// Installs Nitro as a side effect
+await mock.module('react-native-nitro-modules', () => ({}))
+
+// The generated classes need Nitro (and codegen), so the specs are mocked. All
+// module classes share `mockModule` as their prototype, because that is where
+// Nitro has the members too. In a test, `CoreModule.prototype` is what crosses
+// to native.
+const createHybridClassMock = () => {
+  function HybridClassMock() {}
+  HybridClassMock.prototype = mockModule
+  return HybridClassMock
+}
+
+for (const name of [
+  'CategoryTypeModule',
+  'CharacteristicTypeModule',
+  'CoreModule',
+  'CorrelationTypeModule',
+  'ElectrocardiogramModule',
+  'HeartbeatSeriesModule',
+  'MedicationModule',
+  'QuantityTypeModule',
+  'StateOfMindModule',
+  'WorkoutsModule',
+]) {
+  await mock.module(`./specs/${name}.nitro`, () => ({
+    [name]: createHybridClassMock(),
+  }))
+}
+
+// Properties are getters on a frozen prototype that read native state from the
+// instance, like in Nitro. A test creates one with `Object.create(prototype)`
+// and a `state`.
+type MockWorkout = { state: Record<string, unknown> }
+
+const workoutProxyPrototype = Object.create(Object.prototype)
+for (const name of [
+  'uuid',
+  'startDate',
+  'endDate',
+  'metadata',
+  'events',
+  'activities',
+  'duration',
+]) {
+  Object.defineProperty(workoutProxyPrototype, name, {
+    get(this: MockWorkout) {
+      return this.state[name]
+    },
+  })
+}
+for (const name of [
+  'toJSON',
+  'saveWorkoutRoute',
+  'getWorkoutRoutes',
+  'getWorkoutPlan',
+  'getStatistic',
+  'getAllStatistics',
+]) {
+  Object.defineProperty(workoutProxyPrototype, name, {
+    value(this: MockWorkout, ...args: unknown[]) {
+      return (this.state[name] as (...args: unknown[]) => unknown)(...args)
+    },
+  })
+}
+Object.freeze(workoutProxyPrototype)
+
+await mock.module('./specs/WorkoutProxy.nitro', () => {
+  function WorkoutProxy() {
+    throw new Error('HybridClass "WorkoutProxy" has no public constructor.')
+  }
+  WorkoutProxy.prototype = workoutProxyPrototype
+  return { WorkoutProxy }
+})
 
 await mock.module('react-native', () => ({
   Platform: {

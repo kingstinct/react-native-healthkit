@@ -4,7 +4,7 @@ import type {
   StrictUnion,
 } from '@react-native-healthkit/core'
 import type { SourceProxy } from '../specs/SourceProxy.nitro'
-import type { WorkoutProxy } from '../specs/WorkoutProxy.nitro'
+import type { WorkoutProxy } from './Workouts'
 
 export { ComparisonPredicateOperator } from '@react-native-healthkit/core'
 export type { DateFilter, PredicateWithMetadataKey, StrictUnion }

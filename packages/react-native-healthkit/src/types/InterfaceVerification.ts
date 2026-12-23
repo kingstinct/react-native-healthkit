@@ -8,7 +8,7 @@
  * ```typescript
  * import type { InterfaceAssertion } from "./InterfaceVerification";
  *
- * interface BaseModule extends HybridObject<{ ios: "swift" }> {
+ * interface BaseModule extends HybridObject {
  *   getData(id: string): Promise<string>;
  * }
  *

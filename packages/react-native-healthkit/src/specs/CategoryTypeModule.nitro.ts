@@ -1,31 +1,30 @@
-import type { AnyMetadata } from '@react-native-healthkit/core'
-import type { HybridObject } from 'react-native-nitro-modules'
+import type { AnyJSON } from '@react-native-healthkit/core/wire'
+import { type HybridObject, iOS } from 'nitro-core'
 
-import type {
-  CategorySample,
-  CategorySamplesWithAnchorResponse,
-  CategorySamplesWithAnchorResponseTyped,
-  CategorySampleTyped,
-  CategoryValueForIdentifier,
-  MetadataForCategoryIdentifier,
-} from '../types/CategoryType'
+import type { CategoryValueForIdentifier } from '../types/CategoryType'
 import type {
   CategoryTypeIdentifier,
   CategoryTypeIdentifierWriteable,
 } from '../types/CategoryTypeIdentifier'
-import type { InterfaceAssertion } from '../types/InterfaceVerification'
 import type {
+  CategorySample,
+  CategorySamplesWithAnchorResponse,
   QueryOptionsWithAnchor,
   QueryOptionsWithSortOrder,
-} from '../types/QueryOptions'
+} from '../wire/types'
 
-export interface CategoryTypeModule extends HybridObject<{ ios: 'swift' }> {
+export * from '#nitro/CategoryTypeModule'
+
+@iOS({ language: 'swift', implementation: { className: 'CategoryTypeModule' } })
+export declare class CategoryTypeModule extends HybridObject {
+  constructor()
+
   saveCategorySample(
     identifier: CategoryTypeIdentifierWriteable,
     value: CategoryValueForIdentifier,
-    startDate: Date,
-    endDate: Date,
-    metadata?: AnyMetadata,
+    startDate: number,
+    endDate: number,
+    metadata: AnyJSON,
   ): Promise<CategorySample | undefined>
 
   queryCategorySamples(
@@ -37,32 +36,4 @@ export interface CategoryTypeModule extends HybridObject<{ ios: 'swift' }> {
     identifier: CategoryTypeIdentifier,
     options: QueryOptionsWithAnchor,
   ): Promise<CategorySamplesWithAnchorResponse>
-}
-
-// Interface verification to ensure CategoryTypeModule and CategoryTypeModuleTyped stay in sync
-// This will cause a TypeScript compilation error if the interfaces have different method names or parameter counts
-const _interfaceVerification: InterfaceAssertion<
-  CategoryTypeModule,
-  CategoryTypeModuleTyped,
-  keyof HybridObject<{ ios: 'swift' }>
-> = true
-
-export interface CategoryTypeModuleTyped {
-  saveCategorySample<T extends CategoryTypeIdentifierWriteable>(
-    identifier: T,
-    value: CategoryValueForIdentifier<T>,
-    startDate: Date,
-    endDate: Date,
-    metadata?: MetadataForCategoryIdentifier<T>,
-  ): Promise<CategorySampleTyped<T> | undefined>
-
-  queryCategorySamples<T extends CategoryTypeIdentifier>(
-    identifier: T,
-    options: QueryOptionsWithSortOrder,
-  ): Promise<readonly CategorySampleTyped<T>[]>
-
-  queryCategorySamplesWithAnchor<T extends CategoryTypeIdentifier>(
-    identifier: T,
-    options: QueryOptionsWithAnchor,
-  ): Promise<CategorySamplesWithAnchorResponseTyped<T>>
 }

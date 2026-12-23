@@ -99,9 +99,9 @@ func serializeLocation(location: CLLocation, previousLocation: CLLocation?)
   }
 
   return WorkoutRouteLocation(
+    date: location.timestamp.epochMilliseconds,
     altitude: location.altitude,
     course: location.course,
-    date: location.timestamp,
     distance: distance,
     horizontalAccuracy: location.horizontalAccuracy,
     latitude: location.coordinate.latitude,
@@ -124,9 +124,15 @@ func getSerializedWorkoutLocations(
     throw runtimeErrorWithPrefix("Unexpected empty response")
   }
   for route in _routes {
-    let routeMetadata = serializeMetadata(
-      route.metadata
-    )
+    let routeMetadata = serializeMetadataValues(route.metadata)
+    var syncIdentifier: String?
+    if case .string(let value) = routeMetadata["HKMetadataKeySyncIdentifier"] {
+      syncIdentifier = value
+    }
+    var syncVersion: Double?
+    if case .number(let value) = routeMetadata["HKMetadataKeySyncVersion"] {
+      syncVersion = value
+    }
 
     let routeCLLocations = try await getRouteLocations(
       route: route
@@ -143,14 +149,8 @@ func getSerializedWorkoutLocations(
     allRoutes.append(
       WorkoutRoute(
         locations: routeLocations,
-        HKMetadataKeySyncIdentifier: routeMetadata.isString(key: "HKMetadataKeySyncIdentifier")
-          ? routeMetadata.getString(
-            key: "HKMetadataKeySyncIdentifier"
-          ) : nil,
-        HKMetadataKeySyncVersion: routeMetadata.isDouble(key: "HKMetadataKeySyncVersion")
-          ? routeMetadata.getDouble(
-            key: "HKMetadataKeySyncVersion"
-          ) : nil
+        HKMetadataKeySyncIdentifier: syncIdentifier,
+        HKMetadataKeySyncVersion: syncVersion
       )
     )
   }
@@ -182,12 +182,12 @@ func saveWorkoutRouteInternal(
   }
 }
 
-class WorkoutProxy: HybridWorkoutProxySpec {
+final class WorkoutProxy: HybridWorkoutProxySpec {
   // Return a Promise instead of directly returning the value; wrap async logic.
-  func getStatistic(quantityType: QuantityTypeIdentifier, unitOverride: String?) throws -> Promise<
+  func getStatistic(quantityType: QuantityTypeIdentifier, unitOverride: String?) throws -> any Promise<
     QueryStatisticsResponse?
   > {
-    return Promise.async {
+    return .async {
       if #available(iOS 16.0, *) {
         let type = try initializeQuantityType(quantityType.stringValue)
         if let stats = self.workout.statistics(for: type) {
@@ -199,8 +199,8 @@ class WorkoutProxy: HybridWorkoutProxySpec {
     }
   }
 
-  func getAllStatistics() -> Promise<[String: QueryStatisticsResponse]> {
-    return Promise.async {
+  func getAllStatistics() -> any Promise<[String: QueryStatisticsResponse]> {
+    return .async {
       var result: [String: QueryStatisticsResponse] = [:]
       if #available(iOS 16.0, *) {
         let statsMap = self.workout.allStatistics
@@ -220,22 +220,22 @@ class WorkoutProxy: HybridWorkoutProxySpec {
     }
 
     return WorkoutSample(
+      events: self.events,
+      activities: self.activities,
+      startDate: self.startDate,
+      endDate: self.endDate,
+      metadata: self.metadata,
+      sampleType: self.sampleType,
+      hasUndeterminedDuration: self.hasUndeterminedDuration,
+      uuid: self.uuid,
+      sourceRevision: self.sourceRevision,
+      device: self.device,
       workoutActivityType: self.workoutActivityType,
       duration: self.duration,
       totalEnergyBurned: self.totalEnergyBurned,
       totalDistance: self.totalDistance,
       totalSwimmingStrokeCount: self.totalSwimmingStrokeCount,
-      totalFlightsClimbed: self.totalFlightsClimbed,
-      events: self.events,
-      activities: self.activities,
-      metadata: self.metadata,
-      sampleType: self.sampleType,
-      startDate: self.startDate,
-      endDate: self.endDate,
-      hasUndeterminedDuration: self.hasUndeterminedDuration,
-      uuid: self.uuid,
-      sourceRevision: self.sourceRevision,
-      device: self.device
+      totalFlightsClimbed: self.totalFlightsClimbed
     )
   }
 
@@ -324,15 +324,15 @@ class WorkoutProxy: HybridWorkoutProxySpec {
     return nil
   }
 
-  var startDate: Date {
-    return workout.startDate
+  var startDate: Double {
+    return workout.startDate.epochMilliseconds
   }
 
-  var endDate: Date {
-    return workout.endDate
+  var endDate: Double {
+    return workout.endDate.epochMilliseconds
   }
 
-  var metadata: AnyMap {
+  var metadata: AnyJSON {
     return serializeMetadata(workout.metadata)
   }
 
@@ -356,10 +356,10 @@ class WorkoutProxy: HybridWorkoutProxySpec {
           rawValue: Int32(event.type.rawValue)
         ) {
           return WorkoutEvent(
-            type: type,
-            startDate: event.dateInterval.start,
-            endDate: event.dateInterval.end,
-            metadata: serializeMetadata(event.metadata)
+            startDate: event.dateInterval.start.epochMilliseconds,
+            endDate: event.dateInterval.end.epochMilliseconds,
+            metadata: serializeMetadata(event.metadata),
+            type: type
           )
         }
         warnWithPrefix(
@@ -388,8 +388,8 @@ class WorkoutProxy: HybridWorkoutProxySpec {
         }
 
         return WorkoutActivity(
-          startDate: activity.startDate,
-          endDate: activity.endDate ?? activity.startDate,
+          startDate: activity.startDate.epochMilliseconds,
+          endDate: (activity.endDate ?? activity.startDate).epochMilliseconds,
           uuid: activity.uuid.uuidString,
           duration: activity.duration,
           activityType: activityType ?? WorkoutActivityType.other
@@ -401,12 +401,13 @@ class WorkoutProxy: HybridWorkoutProxySpec {
 
   private let workout: HKWorkout
 
-  init(workout: HKWorkout) {
+  init(workout: HKWorkout) throws {
     self.workout = workout
     // Computed here rather than lazily: proxies are created inside
     // `Promise.async` on a background executor, while Nitro reads `memorySize`
     // on the JS thread every time the proxy is converted to a JS object.
     self.memorySize = estimateWorkoutMemorySize(workout) + nitroHybridObjectOverheadBytes
+    try super.init()
   }
 
   /// Estimated heap footprint of the wrapped `HKWorkout` graph (events,
@@ -417,8 +418,8 @@ class WorkoutProxy: HybridWorkoutProxySpec {
   /// do not look like hundreds of empty objects.
   let memorySize: Int
 
-  func getWorkoutPlan() throws -> Promise<WorkoutPlan?> {
-    return Promise.async {
+  func getWorkoutPlan() throws -> any Promise<WorkoutPlan?> {
+    return .async {
       if #available(iOS 17.0.0, *) {
         return try await getWorkoutPlanInternal(workout: self.workout)
       } else {
@@ -428,14 +429,14 @@ class WorkoutProxy: HybridWorkoutProxySpec {
     }
   }
 
-  func saveWorkoutRoute(locations: [LocationForSaving]) -> Promise<Bool> {
-    return Promise.async {
+  func saveWorkoutRoute(locations: [LocationForSaving]) -> any Promise<Bool> {
+    return .async {
       return try await saveWorkoutRouteInternal(workout: self.workout, locations: locations)
     }
   }
 
-  func getWorkoutRoutes() -> Promise<[WorkoutRoute]> {
-    return Promise.async {
+  func getWorkoutRoutes() -> any Promise<[WorkoutRoute]> {
+    return .async {
       return try await getSerializedWorkoutLocations(workout: self.workout)
     }
   }

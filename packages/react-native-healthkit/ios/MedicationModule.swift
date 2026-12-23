@@ -84,30 +84,29 @@ import ReactNativeHealthkitCore
   ) throws -> MedicationDoseEvent {
     let info = medicationNameLookup[sample.uuid.uuidString]
     let displayText = info?.name
+    var metadata = serializeMetadataValues(sample.metadata)
+    if let nickname = info?.nickname {
+      metadata["HKMedicationNickname"] = .string(nickname)
+    }
+
     return MedicationDoseEvent(
-      scheduleType: try getScheduleType(sample.scheduleType),
-      medicationConceptIdentifier: try serializeMedicationConceptIdentifier(
-        sample.medicationConceptIdentifier),
-      medicationDisplayText: displayText,
-      scheduledDate: sample.scheduledDate,
-      scheduledDoseQuantity: sample.scheduledDoseQuantity,
-      doseQuantity: sample.doseQuantity,
-      logStatus: try getLogStatus(sample.logStatus),
-      unit: sample.unit.unitString,
+      scheduledDate: sample.scheduledDate?.epochMilliseconds,
+      startDate: sample.startDate.epochMilliseconds,
+      endDate: sample.endDate.epochMilliseconds,
+      metadata: AnyJSON(data: metadataToJSON(metadata)),
       sampleType: serializeSampleType(sample.sampleType),
-      startDate: sample.startDate,
-      endDate: sample.endDate,
       hasUndeterminedDuration: sample.hasUndeterminedDuration,
       uuid: sample.uuid.uuidString,
       sourceRevision: serializeSourceRevision(sample.sourceRevision),
       device: serializeDevice(hkDevice: sample.device),
-      metadata: {
-        var meta = serializeMetadata(sample.metadata)
-        if let nick = info?.nickname {
-          meta.setString(key: "HKMedicationNickname", value: nick)
-        }
-        return meta
-      }()
+      scheduleType: try getScheduleType(sample.scheduleType),
+      medicationConceptIdentifier: try serializeMedicationConceptIdentifier(
+        sample.medicationConceptIdentifier),
+      medicationDisplayText: displayText,
+      scheduledDoseQuantity: sample.scheduledDoseQuantity,
+      doseQuantity: sample.doseQuantity,
+      logStatus: try getLogStatus(sample.logStatus),
+      unit: sample.unit.unitString
     )
   }
 
@@ -147,9 +146,9 @@ import ReactNativeHealthkitCore
     )
   }
 
-  class MedicationModule: HybridMedicationModuleSpec {
-    func queryMedications() -> Promise<[UserAnnotatedMedication]> {
-      return Promise.async {
+  final class MedicationModule: HybridMedicationModuleSpec {
+    func queryMedications() -> any Promise<[UserAnnotatedMedication]> {
+      return .async {
         if #available(iOS 26.0, *) {
           let q = HKUserAnnotatedMedicationQueryDescriptor()
 
@@ -165,8 +164,8 @@ import ReactNativeHealthkitCore
       }
     }
 
-    func queryMedicationEvents(options: QueryOptionsWithSortOrder) -> Promise<[MedicationDoseEvent]> {
-      return Promise.async {
+    func queryMedicationEvents(options: QueryOptionsWithSortOrder) -> any Promise<[MedicationDoseEvent]> {
+      return .async {
         if #available(iOS 26.0, *) {
           let predicate = createPredicateForSamples(options.filter)
 
@@ -191,8 +190,8 @@ import ReactNativeHealthkitCore
       }
     }
 
-    func requestMedicationsAuthorization() -> Promise<Bool> {
-      return Promise.async {
+    func requestMedicationsAuthorization() -> any Promise<Bool> {
+      return .async {
         if #available(iOS 26.0, *) {
           try await healthStore.requestPerObjectReadAuthorization(
             for: .userAnnotatedMedicationType(), predicate: nil)
@@ -206,10 +205,10 @@ import ReactNativeHealthkitCore
       }
     }
 
-    func queryMedicationEventsWithAnchor(options: QueryOptionsWithAnchor) -> Promise<
+    func queryMedicationEventsWithAnchor(options: QueryOptionsWithAnchor) -> any Promise<
       MedicationDoseEventsWithAnchorResponse
     > {
-      return Promise.async {
+      return .async {
         if #available(iOS 26.0, *) {
           let predicate = createPredicateForSamples(options.filter)
 
@@ -241,30 +240,30 @@ import ReactNativeHealthkitCore
   }
 
 #else
-  class MedicationModule: HybridMedicationModuleSpec {
-    func queryMedications() -> Promise<[UserAnnotatedMedication]> {
-      return Promise.async {
+  final class MedicationModule: HybridMedicationModuleSpec {
+    func queryMedications() -> any Promise<[UserAnnotatedMedication]> {
+      return .async {
         throw runtimeErrorWithPrefix("queryMedications needs to be built with XCode 26.0 or later")
       }
     }
 
-    func queryMedicationEvents(options: QueryOptionsWithSortOrder) -> Promise<[MedicationDoseEvent]> {
-      return Promise.async {
+    func queryMedicationEvents(options: QueryOptionsWithSortOrder) -> any Promise<[MedicationDoseEvent]> {
+      return .async {
         throw runtimeErrorWithPrefix(
           "queryMedicationEvents needs to be built with XCode 26.0 or later")
       }
     }
 
-    func requestMedicationsAuthorization() -> Promise<Bool> {
-      return Promise.async {
+    func requestMedicationsAuthorization() -> any Promise<Bool> {
+      return .async {
         throw runtimeErrorWithPrefix(
           "requestMedicationsAuthorization needs to be built with XCode 26.0 or later")
       }
     }
 
     func queryMedicationEventsWithAnchor(options: QueryOptionsWithAnchor)
-      -> Promise<MedicationDoseEventsWithAnchorResponse> {
-      return Promise.async {
+      -> any Promise<MedicationDoseEventsWithAnchorResponse> {
+      return .async {
         throw runtimeErrorWithPrefix(
           "queryMedicationEventsWithAnchor needs to be built with XCode 26.0 or later")
       }

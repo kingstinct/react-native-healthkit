@@ -7,15 +7,15 @@ func serializeHeartbeatSeriesSample(sample: HKHeartbeatSeriesSample) async throw
   let heartbeats = try await getHeartbeatSeriesHeartbeats(sample: sample)
 
   return HeartbeatSeriesSample(
-    heartbeats: heartbeats,
+    startDate: sample.startDate.epochMilliseconds,
+    endDate: sample.endDate.epochMilliseconds,
+    metadata: serializeMetadata(sample.metadata),
     sampleType: serializeSampleType(sample.sampleType),
-    startDate: sample.startDate,
-    endDate: sample.endDate,
     hasUndeterminedDuration: sample.hasUndeterminedDuration,
     uuid: sample.uuid.uuidString,
     sourceRevision: serializeSourceRevision(sample.sourceRevision),
     device: serializeDevice(hkDevice: sample.device),
-    metadata: serializeMetadata(sample.metadata)
+    heartbeats: heartbeats
   )
 }
 
@@ -52,12 +52,12 @@ func getHeartbeatSeriesHeartbeats(sample: HKHeartbeatSeriesSample) async throws 
   }
 }
 
-class HeartbeatSeriesModule: HybridHeartbeatSeriesModuleSpec {
+final class HeartbeatSeriesModule: HybridHeartbeatSeriesModuleSpec {
   func queryHeartbeatSeriesSamples(
     options: QueryOptionsWithSortOrder
-  ) -> Promise<[HeartbeatSeriesSample]> {
+  ) -> any Promise<[HeartbeatSeriesSample]> {
 
-    return Promise.async {
+    return .async {
       let predicate = createPredicateForSamples(options.filter)
 
       let samples = try await sampleQueryAsync(
@@ -81,8 +81,8 @@ class HeartbeatSeriesModule: HybridHeartbeatSeriesModuleSpec {
 
   func queryHeartbeatSeriesSamplesWithAnchor(
     options: QueryOptionsWithAnchor
-  ) -> Promise<HeartbeatSeriesSamplesWithAnchorResponse> {
-    return Promise.async {
+  ) -> any Promise<HeartbeatSeriesSamplesWithAnchorResponse> {
+    return .async {
       let predicate = createPredicateForSamples(options.filter)
 
       let response = try await sampleAnchoredQueryAsync(
