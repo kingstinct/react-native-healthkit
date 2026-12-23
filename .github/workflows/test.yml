@@ -229,7 +229,10 @@ jobs:
 
       # Both the runtimes and the devices on the image change with Xcode releases, so pick the newest
       # iOS 27 runtime that has a non-Max "iPhone N Pro", and the newest such device on it.
-      - name: Select and boot simulator
+      # Only selects it; the contract runner boots it after the build. Booting it earlier starves the
+      # runner: building core took 5 minutes instead of 3 seconds, and Expo's module scan, which has a
+      # fixed 5 second limit, timed out.
+      - name: Select simulator
         if: matrix.contracts
         run: |
           DEVICE="$(
@@ -250,9 +253,6 @@ jobs:
           echo "Using simulator: $DEVICE"
           SIMULATOR_ID="${DEVICE%% *}"
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
-          # Kick off the boot now and let data migration run while we build.
-          # The contract runner waits on `simctl bootstatus` before using it.
-          xcrun simctl boot "$SIMULATOR_ID" || true
 
       # Core has no nitrogen specs but the other packages import its types, so it must be
       # built before their codegen. Doing it here keeps it to one build per job: the
