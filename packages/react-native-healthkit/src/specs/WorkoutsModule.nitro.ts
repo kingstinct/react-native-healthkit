@@ -1,24 +1,28 @@
-import type { AnyMetadata } from '@react-native-healthkit/core'
-import type { HybridObject } from 'react-native-nitro-modules'
-import type { QuantitySampleForSaving } from '../types/QuantitySample'
+import type { AnyJSON } from '@react-native-healthkit/core/wire'
+import { type HybridObject, iOS } from 'nitro-core'
 import type { WorkoutConfiguration } from '../types/WorkoutKit'
+import type { WorkoutActivityType, WorkoutTotals } from '../types/Workouts'
 import type {
+  QuantitySampleForSaving,
   QueryWorkoutSamplesWithAnchorResponse,
-  WorkoutActivityType,
   WorkoutQueryOptions,
   WorkoutQueryOptionsWithAnchor,
-  WorkoutTotals,
-} from '../types/Workouts'
+} from '../wire/types'
 import type { WorkoutProxy } from './WorkoutProxy.nitro'
 
-export interface WorkoutsModule extends HybridObject<{ ios: 'swift' }> {
+export * from '#nitro/WorkoutsModule'
+
+@iOS({ language: 'swift', implementation: { className: 'WorkoutsModule' } })
+export declare class WorkoutsModule extends HybridObject {
+  constructor()
+
   saveWorkoutSample(
     workoutActivityType: WorkoutActivityType,
     quantities: readonly QuantitySampleForSaving[],
-    startDate: Date,
-    endDate: Date,
-    totals?: WorkoutTotals,
-    metadata?: AnyMetadata,
+    startDate: number,
+    endDate: number,
+    totals: WorkoutTotals | undefined,
+    metadata: AnyJSON,
   ): Promise<WorkoutProxy>
 
   queryWorkoutSamplesWithAnchor(

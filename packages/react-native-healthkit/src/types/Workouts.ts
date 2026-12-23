@@ -1,4 +1,5 @@
 import type { AnyMetadata } from '@react-native-healthkit/core'
+import type { HybridObject } from 'nitro-core'
 import type {
   WorkoutEventTypedMetadata,
   WorkoutTypedMetadata,
@@ -7,9 +8,9 @@ import {
   WorkoutActivityType,
   WorkoutEventType,
 } from '../generated/healthkit.generated'
-import type { WorkoutProxy } from '../specs/WorkoutProxy.nitro'
 import type { BaseSample, ComparisonPredicateOperator } from '../types'
-import type { Quantity } from './QuantityType'
+import type { Quantity, QueryStatisticsResponse } from './QuantityType'
+import type { QuantityTypeIdentifier } from './QuantityTypeIdentifier'
 import type { FilterForSamplesBase } from './QueryOptions'
 import type {
   DeletedSample,
@@ -144,6 +145,22 @@ export type WorkoutSampleTyped = WithTypedMetadata<
   },
   WorkoutTypedMetadata
 >
+
+/**
+ * A workout backed by a native object, which keeps the `HKWorkout` alive for
+ * follow-up calls.
+ */
+export interface WorkoutProxy extends HybridObject, WorkoutSample {
+  toJSON(key?: string): WorkoutSample
+  saveWorkoutRoute(locations: readonly LocationForSaving[]): Promise<boolean>
+  getWorkoutPlan(): Promise<WorkoutPlan | undefined>
+  getWorkoutRoutes(): Promise<readonly WorkoutRoute[]>
+  getStatistic(
+    quantityType: QuantityTypeIdentifier,
+    unitOverride?: string,
+  ): Promise<QueryStatisticsResponse | undefined>
+  getAllStatistics(): Promise<Record<string, QueryStatisticsResponse>>
+}
 
 export type WorkoutProxyTyped = Omit<
   WorkoutProxy,

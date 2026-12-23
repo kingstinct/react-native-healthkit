@@ -16,7 +16,7 @@ This utility ensures both interfaces have the same method names and parameter co
 import type { InterfaceAssertion } from "../types/InterfaceVerification";
 
 // Base interface
-export interface MyModule extends HybridObject<{ ios: "swift" }> {
+export interface MyModule extends HybridObject {
 	getData(id: string): Promise<string>;
 	saveData(id: string, data: string): Promise<boolean>;
 }

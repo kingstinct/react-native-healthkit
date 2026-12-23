@@ -11,7 +11,7 @@ This is a separate package for HealthKit clinical records: allergies, conditions
 ## Setup
 
 ```sh
-npx expo install @react-native-healthkit/health-records react-native-nitro-modules
+npm install @react-native-healthkit/health-records react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887
 ```
 
 ```json
@@ -26,8 +26,8 @@ The plugin:
 - adds background delivery unless `background: false`.
 
 **Bare RN:**
-1. Add `@react-native-healthkit/core` to `package.json`.
-2. Run `pod install`.
+1. Set the deployment target to iOS 16.0 or later (see [setup.md](setup.md) for all requirements).
+2. Run `npx react-native spm`.
 3. Enable the HealthKit capability with **Clinical Health Records** ticked.
 4. Add the Info.plist key.
 

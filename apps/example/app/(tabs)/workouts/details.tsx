@@ -1,10 +1,10 @@
 import { Host, List, Section } from '@expo/ui/swift-ui'
+import type { WorkoutProxy } from '@kingstinct/react-native-healthkit'
 import {
   type QuantityTypeIdentifier,
   type QueryStatisticsResponse,
   queryWorkoutSamples,
 } from '@kingstinct/react-native-healthkit'
-import type { WorkoutProxy } from '@kingstinct/react-native-healthkit/specs/WorkoutProxy.nitro'
 import {
   WorkoutActivityType,
   WorkoutEventType,
@@ -76,7 +76,7 @@ export default function WorkoutDetails() {
 
   return (
     <Host style={{ flex: 1 }}>
-      <List scrollEnabled>
+      <List>
         {queryTime ? (
           <Section title="Query Information">
             <ListItem title="Query Time" subtitle={`${queryTime}ms`} />

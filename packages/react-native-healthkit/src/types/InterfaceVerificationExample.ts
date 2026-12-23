@@ -5,11 +5,11 @@
  * to ensure that typed and untyped versions of interfaces stay in sync.
  */
 
-import type { HybridObject } from 'react-native-nitro-modules'
+import type { HybridObject } from 'nitro-core'
 import type { InterfaceAssertion } from './InterfaceVerification'
 
 // Example: Basic interface without generics
-export interface ExampleModule extends HybridObject<{ ios: 'swift' }> {
+export interface ExampleModule extends HybridObject {
   getData(id: string): Promise<string>
   saveData(id: string, data: string): Promise<boolean>
   deleteData(id: string): Promise<void>
@@ -26,11 +26,11 @@ export interface ExampleModuleTyped {
 const _exampleVerification: InterfaceAssertion<
   ExampleModule,
   ExampleModuleTyped,
-  keyof HybridObject<{ ios: 'swift' }>
+  keyof HybridObject
 > = true
 
 // Example: Interface with optional parameters
-export interface ConfigModule extends HybridObject<{ ios: 'swift' }> {
+export interface ConfigModule extends HybridObject {
   getConfig(key: string, defaultValue?: string): Promise<string>
   setConfig(key: string, value: string, persistent?: boolean): Promise<void>
 }
@@ -48,11 +48,11 @@ export interface ConfigModuleTyped {
 const _configVerification: InterfaceAssertion<
   ConfigModule,
   ConfigModuleTyped,
-  keyof HybridObject<{ ios: 'swift' }>
+  keyof HybridObject
 > = true
 
 // Example: What happens when there's a mismatch
-export interface BadModule extends HybridObject<{ ios: 'swift' }> {
+export interface BadModule extends HybridObject {
   method1(): void
   method2(param: string): void
   // This method exists in BadModule but not in BadModuleTyped

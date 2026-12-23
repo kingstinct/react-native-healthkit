@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { WorkoutProxy } from '../specs/WorkoutProxy.nitro'
+import type { WorkoutProxy } from '../types/Workouts'
 import getWorkoutById from '../utils/getWorkoutById'
 import useSubscribeToChanges from './useSubscribeToChanges'
 

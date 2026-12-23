@@ -15,7 +15,7 @@ description: How to use @kingstinct/react-native-healthkit (and its sibling @rea
 4. **Identifiers are string literals**, e.g. `'HKQuantityTypeIdentifierStepCount'`, not enums. Type names drop the `HK` prefix (`QuantityTypeIdentifier`, `WorkoutActivityType`, `CategoryValueSleepAnalysis`).
 5. **`limit` is required** on sample queries. `limit: 0` (or negative) means "all". Results are **newest first** unless `ascending: true`.
 6. **Units are HKUnit strings** (`'count'`, `'count/min'`, `'kg'`, `'kcal'`, `'mg/dL'`, `'%'`, `'ms'`) and are typed per identifier. Omit `unit` to get the user's preferred unit. Validate dynamic units with `isQuantityCompatibleWithUnit()`.
-7. **Dates are JS `Date` objects** both in and out.
+7. **Dates are JS `Date` objects** both in and out. An invalid one (`new Date(NaN)`) rejects.
 8. **Prefer statistics queries over raw samples** for totals and averages (steps per day, average heart rate). `queryStatisticsForQuantity` / `queryStatisticsCollectionForQuantity` de-duplicate overlapping sources (iPhone + Watch) the same way the Health app does. Summing raw step samples double counts.
 9. **Workouts and sources are native proxies.** Call `toJSON()` before putting them in state or storage, and `dispose()` them when iterating large lists.
 10. **Metadata keys use the serialized name**, not the Swift constant name: `HKExternalUUID`, not `HKMetadataKeyExternalUUID`.
@@ -26,7 +26,7 @@ description: How to use @kingstinct/react-native-healthkit (and its sibling @rea
 ## Minimal setup (Expo)
 
 ```sh
-npx expo install @kingstinct/react-native-healthkit react-native-nitro-modules
+npm install @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887
 ```
 
 ```json
@@ -37,7 +37,7 @@ npx expo install @kingstinct/react-native-healthkit react-native-nitro-modules
 }]] } }
 ```
 
-Then `npx expo prebuild` and build a dev client. Bare RN, plugin options and entitlements are covered in [references/setup.md](references/setup.md).
+Then `npx expo prebuild` and build a dev client. This version needs Expo SDK 59 (in beta) with `"ios": { "useCocoaPods": false }` (or bare React Native 0.88+ **on Swift Package Manager**), iOS 16 and Xcode 27; with CocoaPods or an older version, use version 16. Bare RN, plugin options and entitlements are covered in [references/setup.md](references/setup.md).
 
 ## Minimal usage
 
@@ -83,6 +83,7 @@ if (isHealthDataAvailable()) {
 
 The package's TypeScript types are the source of truth. They are generated from the iOS SDK and more precise than any prose. Look in `node_modules/@kingstinct/react-native-healthkit/src/`:
 - `specs/*.nitro.ts`: every native function, with JSDoc links to Apple docs.
+- `modules.ts`: the same functions with their public types. Specs show what crosses to native: dates as numbers (epoch milliseconds) and metadata as `AnyJSON`. Apps never see those.
 - `healthkit.ios.ts`: the exported function names.
 - `types/QueryOptions.ts`: filter and option shapes.
 - `generated/healthkit.generated.ts`: every identifier, its iOS availability, its canonical unit and its category value enums.

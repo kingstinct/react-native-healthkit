@@ -1,15 +1,11 @@
-import type { HybridObject } from 'react-native-nitro-modules'
-import type {
-  ActivitySummary,
-  ActivitySummaryQueryFilter,
-} from '../types/ActivitySummary'
+import { type HybridObject, iOS } from 'nitro-core'
+import type { ActivitySummary } from '../types/ActivitySummary'
 import type {
   AuthorizationRequestStatus,
   AuthorizationStatus,
 } from '../types/Auth'
 import type { UpdateFrequency } from '../types/Background'
 import type { QuantityTypeIdentifier } from '../types/QuantityTypeIdentifier'
-import type { FilterForSamples } from '../types/QueryOptions'
 import type {
   ObjectTypeIdentifier,
   PerObjectTypeIdentifier,
@@ -18,14 +14,23 @@ import type {
 } from '../types/Shared'
 import type { OnChangeCallbackArgs } from '../types/Subscriptions'
 import type { IdentifierWithUnit } from '../types/Units'
+import type {
+  ActivitySummaryQueryFilter,
+  FilterForSamples,
+} from '../wire/types'
 import type { SourceProxy } from './SourceProxy.nitro'
+
+export * from '#nitro/CoreModule'
 
 export interface AuthDataTypes {
   toShare?: readonly SampleTypeIdentifierWriteable[]
   toRead?: readonly ObjectTypeIdentifier[]
 }
 
-export interface CoreModule extends HybridObject<{ ios: 'swift' }> {
+@iOS({ language: 'swift', implementation: { className: 'CoreModule' } })
+export declare class CoreModule extends HybridObject {
+  constructor()
+
   /**
    * @see {@link https://developer.apple.com/documentation/healthkit/hkhealthstore/1614175-enablebackgrounddelivery Apple Docs }
    */
@@ -52,7 +57,7 @@ export interface CoreModule extends HybridObject<{ ios: 'swift' }> {
    * before the JS bridge boots on subsequent cold launches.
    *
    * Requires the background-delivery entitlement (added by the config plugin
-   * unless `background: false`). No AppDelegate change is needed; the pod
+   * unless `background: false`). No AppDelegate change is needed; the package
    * registers the observers on UIApplicationDidFinishLaunchingNotification.
    */
   configureBackgroundTypes(
@@ -139,7 +144,7 @@ export interface CoreModule extends HybridObject<{ ios: 'swift' }> {
    */
   getEarliestAuthorizedSampleDates(
     objectTypeIdentifiers: readonly ObjectTypeIdentifier[],
-  ): Promise<Record<string, Date>>
+  ): Promise<Record<string, number>>
 
   deleteObjects(
     objectTypeIdentifier: SampleTypeIdentifierWriteable,

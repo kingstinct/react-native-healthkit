@@ -1,14 +1,20 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { type HybridObject, iOS } from 'nitro-core'
 import type {
   HeartbeatSeriesSample,
   HeartbeatSeriesSamplesWithAnchorResponse,
-} from '../types/HeartbeatSeries'
-import type {
   QueryOptionsWithAnchor,
   QueryOptionsWithSortOrder,
-} from '../types/QueryOptions'
+} from '../wire/types'
 
-export interface HeartbeatSeriesModule extends HybridObject<{ ios: 'swift' }> {
+export * from '#nitro/HeartbeatSeriesModule'
+
+@iOS({
+  language: 'swift',
+  implementation: { className: 'HeartbeatSeriesModule' },
+})
+export declare class HeartbeatSeriesModule extends HybridObject {
+  constructor()
+
   queryHeartbeatSeriesSamples(
     options: QueryOptionsWithSortOrder,
   ): Promise<readonly HeartbeatSeriesSample[]>

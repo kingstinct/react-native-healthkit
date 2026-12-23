@@ -1,23 +1,29 @@
-import type { AnyMetadata } from '@react-native-healthkit/core'
-import type { HybridObject } from 'react-native-nitro-modules'
-import type {
-  QueryOptionsWithAnchor,
-  QueryOptionsWithSortOrder,
-} from '../types'
+import type { AnyJSON } from '@react-native-healthkit/core/wire'
+import { type HybridObject, iOS } from 'nitro-core'
+import type { CorrelationTypeIdentifier } from '../types/CorrelationType'
 import type {
   CorrelationSample,
-  CorrelationTypeIdentifier,
   QueryCorrelationSamplesWithAnchorResponse,
+  QueryOptionsWithAnchor,
+  QueryOptionsWithSortOrder,
   SampleForSaving,
-} from '../types/CorrelationType'
+} from '../wire/types'
 
-export interface CorrelationTypeModule extends HybridObject<{ ios: 'swift' }> {
+export * from '#nitro/CorrelationTypeModule'
+
+@iOS({
+  language: 'swift',
+  implementation: { className: 'CorrelationTypeModule' },
+})
+export declare class CorrelationTypeModule extends HybridObject {
+  constructor()
+
   saveCorrelationSample(
     typeIdentifier: CorrelationTypeIdentifier,
     samples: SampleForSaving[],
-    start: Date,
-    end: Date,
-    metadata?: AnyMetadata,
+    start: number,
+    end: number,
+    metadata: AnyJSON,
   ): Promise<CorrelationSample | undefined>
 
   queryCorrelationSamples(

@@ -1,14 +1,20 @@
 import {
   Button,
-  ContextMenu,
-  DateTimePicker,
+  DatePicker,
   Host,
   List,
+  Menu,
   Picker,
-  Switch,
+  Text,
+  Toggle,
   VStack,
 } from '@expo/ui/swift-ui'
-import { frame } from '@expo/ui/swift-ui/modifiers'
+import {
+  buttonStyle,
+  frame,
+  pickerStyle,
+  tag,
+} from '@expo/ui/swift-ui/modifiers'
 import {
   ComparisonPredicateOperator,
   queryQuantitySamplesWithAnchor,
@@ -124,75 +130,64 @@ export default function QuantitiesScreen() {
     <View style={{ flex: 1 }}>
       <Host style={{ flex: 1 }}>
         <VStack spacing={6}>
-          <DateTimePicker
-            onDateSelected={(date) => {
-              setFromDate(date)
-            }}
-            displayedComponents="dateAndTime"
-            initialDate={fromDate.toISOString()}
+          <DatePicker
+            onDateChange={setFromDate}
+            displayedComponents={['date', 'hourAndMinute']}
+            selection={fromDate}
             modifiers={[frame({ height: 100 })]}
-            variant="automatic"
             title="From"
           />
-          <DateTimePicker
-            onDateSelected={(date) => {
-              setToDate(date)
-            }}
-            displayedComponents="dateAndTime"
-            initialDate={toDate.toISOString()}
-            variant="automatic"
+          <DatePicker
+            onDateChange={setToDate}
+            displayedComponents={['date', 'hourAndMinute']}
+            selection={toDate}
             title="To"
           />
 
           <Picker
-            options={PICKER_OPTIONS}
-            selectedIndex={PICKER_OPTIONS.indexOf(selectedOption)}
-            onOptionSelected={({ nativeEvent: { index } }) => {
-              // biome-ignore lint/style/noNonNullAssertion: index is always valid
-              setSelectedOption(PICKER_OPTIONS[index]!)
-            }}
-            variant="segmented"
-          />
+            selection={selectedOption}
+            onSelectionChange={setSelectedOption}
+            modifiers={[pickerStyle('segmented')]}
+          >
+            {PICKER_OPTIONS.map((option) => (
+              <Text key={option} modifiers={[tag(option)]}>
+                {option}
+              </Text>
+            ))}
+          </Picker>
 
           <QueryInfo
             queryTime={queryTime}
             anchor={anchor}
             onFetchMore={queryQuantitySamples}
           />
-          <ContextMenu>
-            <ContextMenu.Items>
-              {AllQuantityTypeIdentifierInApp.map((quantityType) => (
-                <Button
-                  key={quantityType}
-                  variant="bordered"
-                  systemImage={
-                    quantityType === selectedQuantityType
-                      ? 'checkmark.circle'
-                      : undefined
-                  }
-                  onPress={() => {
-                    setSelectedQuantityType(quantityType)
-                  }}
-                >
-                  {transformQuantityIdentifierToName(quantityType)}
-                </Button>
-              ))}
-            </ContextMenu.Items>
-            <ContextMenu.Trigger>
-              <Button variant="bordered">
-                {transformQuantityIdentifierToName(selectedQuantityType)}
-              </Button>
-            </ContextMenu.Trigger>
-          </ContextMenu>
+          <Menu
+            label={transformQuantityIdentifierToName(selectedQuantityType)}
+            modifiers={[buttonStyle('bordered')]}
+          >
+            {AllQuantityTypeIdentifierInApp.map((quantityType) => (
+              <Button
+                key={quantityType}
+                label={transformQuantityIdentifierToName(quantityType)}
+                systemImage={
+                  quantityType === selectedQuantityType
+                    ? 'checkmark.circle'
+                    : undefined
+                }
+                onPress={() => {
+                  setSelectedQuantityType(quantityType)
+                }}
+              />
+            ))}
+          </Menu>
 
-          <Switch
-            value={includeUserEntered}
-            onValueChange={setIncludeUserEntered}
+          <Toggle
+            isOn={includeUserEntered}
+            onIsOnChange={setIncludeUserEntered}
             label="Include user entered"
-            variant="switch"
           />
 
-          <List scrollEnabled>
+          <List>
             {quantitySamples.map((item) => {
               const quantityStr = item.quantity
                 ? `${Math.round(item.quantity * 100) / 100} ${item.unit}`

@@ -73,12 +73,11 @@ export default function HeartbeatSeriesScreen() {
               onPress={() => {
                 queryHeartbeatSeries(anchor)
               }}
-            >
-              Next page
-            </Button>
+              label="Next page"
+            />
           ) : null}
         </VStack>
-        <List scrollEnabled>
+        <List>
           {heartbeatSeries.map((item) => (
             <ListItem
               key={item.uuid}

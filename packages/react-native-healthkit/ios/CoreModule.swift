@@ -1,6 +1,7 @@
 import HealthKit
 import NitroModules
 import ReactNativeHealthkitCore
+import UIKit
 
 //
 //  Core.swift
@@ -76,9 +77,9 @@ async throws -> [HKQuantityType: HKUnit] {
   }
 }
 
-class CoreModule: HybridCoreModuleSpec {
-  func requestPerObjectReadAuthorization(typeIdentifier: PerObjectTypeIdentifier) -> Promise<Void> {
-    return Promise.async {
+final class CoreModule: HybridCoreModuleSpec {
+  func requestPerObjectReadAuthorization(typeIdentifier: PerObjectTypeIdentifier) -> any Promise<Void> {
+    return .async {
       let objectType = try perObjectTypeFrom(objectTypeIdentifier: typeIdentifier)
       if #available(iOS 16.0, *) {
         try await healthStore.requestPerObjectReadAuthorization(
@@ -91,22 +92,22 @@ class CoreModule: HybridCoreModuleSpec {
     }
   }
 
-  func getEarliestAuthorizedSampleDates(objectTypeIdentifiers: [ObjectTypeIdentifier]) -> Promise<
-    [String: Date]
+  func getEarliestAuthorizedSampleDates(objectTypeIdentifiers: [ObjectTypeIdentifier]) -> any Promise<
+    [String: Double]
   > {
-    return Promise.async {
+    return .async {
       #if compiler(>=6.4)
         if #available(iOS 27.0, *) {
           let objectTypes = objectTypesFromArray(typeIdentifiers: objectTypeIdentifiers)
 
           if objectTypes.isEmpty {
-            return [String: Date]()
+            return [String: Double]()
           }
 
           let earliestDates = try await healthStore.earliestAuthorizedSampleDate(for: objectTypes)
 
-          return earliestDates.reduce(into: [String: Date]()) { result, entry in
-            result[entry.key.identifier] = entry.value
+          return earliestDates.reduce(into: [String: Double]()) { result, entry in
+            result[entry.key.identifier] = entry.value.epochMilliseconds
           }
         }
       #else
@@ -118,12 +119,12 @@ class CoreModule: HybridCoreModuleSpec {
       #endif
 
       // Before iOS 27 there is no limited-access earliest date, so no type has one.
-      return [String: Date]()
+      return [String: Double]()
     }
   }
 
-  func currentAppSource() -> any HybridSourceProxySpec {
-    return SourceProxy(source: HKSource.default())
+  func currentAppSource() throws -> any HybridSourceProxySpec {
+    return try SourceProxy(source: HKSource.default())
   }
 
   func areObjectTypesAvailable(objectTypeIdentifiers: [ObjectTypeIdentifier]) -> [String: Bool] {
@@ -137,11 +138,11 @@ class CoreModule: HybridCoreModuleSpec {
     return dict
   }
 
-  func areObjectTypesAvailableAsync(objectTypeIdentifiers: [ObjectTypeIdentifier]) -> Promise<
+  func areObjectTypesAvailableAsync(objectTypeIdentifiers: [ObjectTypeIdentifier]) -> any Promise<
     [String: Bool]
   > {
-    return Promise.resolved(
-      withResult: areObjectTypesAvailable(objectTypeIdentifiers: objectTypeIdentifiers))
+    return .resolved(
+      with: areObjectTypesAvailable(objectTypeIdentifiers: objectTypeIdentifiers))
   }
 
   func isObjectTypeAvailable(objectTypeIdentifier: ObjectTypeIdentifier) -> Bool {
@@ -153,9 +154,9 @@ class CoreModule: HybridCoreModuleSpec {
     }
   }
 
-  func isObjectTypeAvailableAsync(objectTypeIdentifier: ObjectTypeIdentifier) -> Promise<Bool> {
-    return Promise.resolved(
-      withResult: isObjectTypeAvailable(objectTypeIdentifier: objectTypeIdentifier))
+  func isObjectTypeAvailableAsync(objectTypeIdentifier: ObjectTypeIdentifier) -> any Promise<Bool> {
+    return .resolved(
+      with: isObjectTypeAvailable(objectTypeIdentifier: objectTypeIdentifier))
   }
 
   func authorizationStatusFor(
@@ -173,10 +174,10 @@ class CoreModule: HybridCoreModuleSpec {
       "Got unrecognized AuthorizationStatus rawValue: \(authStatus.rawValue)")
   }
 
-  func getRequestStatusForAuthorization(toCheck: AuthDataTypes) -> Promise<
+  func getRequestStatusForAuthorization(toCheck: AuthDataTypes) -> any Promise<
     AuthorizationRequestStatus
   > {
-    return Promise.async {
+    return .async {
       let toShare = sampleTypesFromArray(typeIdentifiersWriteable: toCheck.toShare ?? [])
       let toRead = objectTypesFromArray(typeIdentifiers: toCheck.toRead ?? [])
 
@@ -193,8 +194,8 @@ class CoreModule: HybridCoreModuleSpec {
     }
   }
 
-  func requestAuthorization(toRequest: AuthDataTypes) -> Promise<Bool> {
-    return Promise.async {
+  func requestAuthorization(toRequest: AuthDataTypes) -> any Promise<Bool> {
+    return .async {
       let share = sampleTypesFromArray(typeIdentifiersWriteable: toRequest.toShare ?? [])
       let toRead = objectTypesFromArray(typeIdentifiers: toRequest.toRead ?? [])
 
@@ -202,10 +203,10 @@ class CoreModule: HybridCoreModuleSpec {
     }
   }
 
-  func querySources(identifier: SampleTypeIdentifier, filter: FilterForSamples?) -> Promise<
-    [HybridSourceProxySpec]
+  func querySources(identifier: SampleTypeIdentifier, filter: FilterForSamples?) -> any Promise<
+    [any HybridSourceProxySpec]
   > {
-    return Promise.async {
+    return .async {
       let sampleType = try sampleTypeFrom(sampleTypeIdentifier: identifier)
       let predicate = createPredicateForSamples(filter)
 
@@ -226,14 +227,8 @@ class CoreModule: HybridCoreModuleSpec {
                   "Empty response for sample type \(identifier.stringValue)"))
             }
 
-            let serializedSources = sources.map { source -> SourceProxy in
-
-              return SourceProxy(
-                source: source
-              )
-            }
-
-            continuation.resume(returning: serializedSources)
+            continuation.resume(
+              with: Result { try sources.map { try SourceProxy(source: $0) } })
           }
         }
 
@@ -244,8 +239,8 @@ class CoreModule: HybridCoreModuleSpec {
 
   func enableBackgroundDelivery(
     typeIdentifier: ObjectTypeIdentifier, updateFrequency: UpdateFrequency
-  ) -> Promise<Bool> {
-    return Promise.async {
+  ) -> any Promise<Bool> {
+    return .async {
       if let frequency = HKUpdateFrequency(rawValue: Int(updateFrequency.rawValue)) {
         let type = try objectTypeFrom(objectTypeIdentifier: typeIdentifier)
         return try await withCheckedThrowingContinuation { continuation in
@@ -270,8 +265,8 @@ class CoreModule: HybridCoreModuleSpec {
 
   func disableBackgroundDelivery(
     typeIdentifier: ObjectTypeIdentifier
-  ) -> Promise<Bool> {
-    return Promise.async {
+  ) -> any Promise<Bool> {
+    return .async {
       let type = try objectTypeFrom(objectTypeIdentifier: typeIdentifier)
       return try await withCheckedThrowingContinuation { continuation in
         healthStore.disableBackgroundDelivery(
@@ -288,8 +283,8 @@ class CoreModule: HybridCoreModuleSpec {
     }
   }
 
-  func disableAllBackgroundDelivery() -> Promise<Bool> {
-    return Promise.async {
+  func disableAllBackgroundDelivery() -> any Promise<Bool> {
+    return .async {
       try await withCheckedThrowingContinuation { continuation in
         healthStore.disableAllBackgroundDelivery(completion: { (success, error) in
           DispatchQueue.main.async {
@@ -303,18 +298,18 @@ class CoreModule: HybridCoreModuleSpec {
     }
   }
 
-  func unsubscribeQueryAsync(queryId: String) -> Promise<Bool> {
-    return Promise.async {
+  func unsubscribeQueryAsync(queryId: String) -> any Promise<Bool> {
+    return .async {
       return try self.unsubscribeQuery(queryId: queryId)
     }
   }
 
-  func isHealthDataAvailableAsync() -> Promise<Bool> {
-    return Promise.resolved(withResult: HKHealthStore.isHealthDataAvailable())
+  func isHealthDataAvailableAsync() -> any Promise<Bool> {
+    return .resolved(with: HKHealthStore.isHealthDataAvailable())
   }
 
-  func isProtectedDataAvailableAsync() -> Promise<Bool> {
-    return Promise.async {
+  func isProtectedDataAvailableAsync() -> any Promise<Bool> {
+    return .async {
       return await MainActor.run {
         UIApplication.shared.isProtectedDataAvailable
       }
@@ -329,10 +324,10 @@ class CoreModule: HybridCoreModuleSpec {
     return UIApplication.shared.isProtectedDataAvailable
   }
 
-  func getPreferredUnits(identifiers: [QuantityTypeIdentifier], forceUpdate: Bool?) -> Promise<
+  func getPreferredUnits(identifiers: [QuantityTypeIdentifier], forceUpdate: Bool?) -> any Promise<
     [IdentifierWithUnit]
   > {
-    return Promise.async {
+    return .async {
       let quantityTypes = identifiers.compactMap { identifier in
         do {
           let quantityType = try initializeQuantityType(identifier.stringValue)
@@ -365,8 +360,8 @@ class CoreModule: HybridCoreModuleSpec {
   var _backgroundRoutedQueries: [String: String] = [:]
 
   func deleteObjects(objectTypeIdentifier: SampleTypeIdentifierWriteable, filter: FilterForSamples)
-    -> Promise<Double> {
-    return Promise.async {
+    -> any Promise<Double> {
+    return .async {
       if let predicate = createPredicateForSamples(filter) {
 
         let of = try sampleTypeFrom(sampleTypeIdentifierWriteable: objectTypeIdentifier)
@@ -389,7 +384,7 @@ class CoreModule: HybridCoreModuleSpec {
 
   func subscribeToObserverQuery(
     typeIdentifier: SampleTypeIdentifier,
-    callback: @escaping (OnChangeCallbackArgs) -> Void
+    callback: any Callback<OnChangeCallbackArgs, Void>
   ) throws -> String {
     let typeIdString = typeIdentifier.stringValue
 
@@ -464,16 +459,16 @@ class CoreModule: HybridCoreModuleSpec {
     return true
   }
 
-  func unsubscribeQueriesAsync(queryIds: [String]) -> Promise<Double> {
-    return Promise.async {
+  func unsubscribeQueriesAsync(queryIds: [String]) -> any Promise<Double> {
+    return .async {
       return self.unsubscribeQueries(queryIds: queryIds)
     }
   }
 
   func configureBackgroundTypes(
     typeIdentifiers: [String], updateFrequency: UpdateFrequency
-  ) -> Promise<Bool> {
-    return Promise.async {
+  ) -> any Promise<Bool> {
+    return .async {
       guard let frequency = HKUpdateFrequency(rawValue: Int(updateFrequency.rawValue)) else {
         throw runtimeErrorWithPrefix("Invalid update frequency rawValue: \(updateFrequency)")
       }
@@ -488,8 +483,8 @@ class CoreModule: HybridCoreModuleSpec {
     }
   }
 
-  func clearBackgroundTypes() -> Promise<Bool> {
-    return Promise.async {
+  func clearBackgroundTypes() -> any Promise<Bool> {
+    return .async {
       BackgroundDeliveryManager.shared.clearConfiguration(scope: backgroundDeliveryScope)
       return true
     }
@@ -513,11 +508,11 @@ class CoreModule: HybridCoreModuleSpec {
     return Double(successCounts.filter { $0 }.count)
   }
 
-  func queryActivitySummary(filter: ActivitySummaryQueryFilter?) -> Promise<[ActivitySummary]> {
-    return Promise.async {
+  func queryActivitySummary(filter: ActivitySummaryQueryFilter?) -> any Promise<[ActivitySummary]> {
+    return .async {
       let calendar = Calendar.current
-      let toComponents: (Date?) -> DateComponents? = { date in
-        guard let date else { return nil }
+      let toComponents: (Double?) -> DateComponents? = { epochMilliseconds in
+        guard let date = epochMilliseconds.map(Date.init(epochMilliseconds:)) else { return nil }
         var comps = calendar.dateComponents([.year, .month, .day, .era], from: date)
         comps.calendar = calendar
         return comps

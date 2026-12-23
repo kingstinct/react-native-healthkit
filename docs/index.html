@@ -174,7 +174,7 @@
                   <span class="code-lang">Terminal</span>
                   <button class="copy-btn" aria-label="Copy code to clipboard">Copy</button>
                 </div>
-                <pre class="code-content"><code><span class="toggle-package-manager pkg-toggle">yarn</span> add @kingstinct/react-native-healthkit</code></pre>
+                <pre class="code-content"><code><span class="toggle-package-manager pkg-toggle">yarn</span> add @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887</code></pre>
               </div>
             </div>
             <div class="instruction-item">
@@ -208,17 +208,17 @@
                   <span class="code-lang">Terminal</span>
                   <button class="copy-btn" aria-label="Copy code to clipboard">Copy</button>
                 </div>
-                <pre class="code-content"><code><span class="toggle-package-manager pkg-toggle">yarn</span> add @kingstinct/react-native-healthkit</code></pre>
+                <pre class="code-content"><code><span class="toggle-package-manager pkg-toggle">yarn</span> add @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887</code></pre>
               </div>
             </div>
             <div class="instruction-item">
-              <p class="instruction-label">Install CocoaPods</p>
+              <p class="instruction-label">Set the iOS deployment target to 16.0 or later, then link with Swift Package Manager</p>
               <div class="code-block">
                 <div class="code-block-header">
                   <span class="code-lang">Terminal</span>
                   <button class="copy-btn" aria-label="Copy code to clipboard">Copy</button>
                 </div>
-                <pre class="code-content"><code>npx pod-install</code></pre>
+                <pre class="code-content"><code>npx react-native spm add --deintegrate</code></pre>
               </div>
             </div>
             <div class="instruction-item plain">
@@ -228,10 +228,6 @@
             <div class="instruction-item plain">
               <span class="step-bullet" aria-hidden="true">→</span>
               Enable the HealthKit capability in Xcode
-            </div>
-            <div class="instruction-item plain">
-              <span class="step-bullet" aria-hidden="true">→</span>
-              <span>Add a Swift bridging header if needed &mdash; see the <a href="https://reactnative.dev/docs/native-modules-ios#exporting-swift" target="_blank" class="text-link">React Native docs</a></span>
             </div>
           </div>
         </div>

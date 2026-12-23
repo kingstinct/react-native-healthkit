@@ -1,13 +1,20 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { type HybridObject, iOS } from 'nitro-core'
 import type {
   ECGQueryOptionsWithAnchor,
   ECGQueryOptionsWithSortOrder,
   ElectrocardiogramSample,
   ElectrocardiogramSamplesWithAnchorResponse,
-} from '../types/ElectrocardiogramSample'
+} from '../wire/types'
 
-export interface ElectrocardiogramModule
-  extends HybridObject<{ ios: 'swift' }> {
+export * from '#nitro/ElectrocardiogramModule'
+
+@iOS({
+  language: 'swift',
+  implementation: { className: 'ElectrocardiogramModule' },
+})
+export declare class ElectrocardiogramModule extends HybridObject {
+  constructor()
+
   queryElectrocardiogramSamples(
     options: ECGQueryOptionsWithSortOrder,
   ): Promise<readonly ElectrocardiogramSample[]>

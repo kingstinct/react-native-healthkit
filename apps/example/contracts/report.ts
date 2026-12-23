@@ -10,7 +10,7 @@ export function writeContractReport(value: unknown) {
     overwrite: true,
     intermediates: true,
   })
-  contractReportFile.write(
+  contractReportFile.writeSync(
     JSON.stringify(
       value,
       (_key, currentValue) =>

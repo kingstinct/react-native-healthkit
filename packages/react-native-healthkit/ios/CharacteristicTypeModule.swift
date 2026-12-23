@@ -2,33 +2,33 @@ import HealthKit
 import NitroModules
 import ReactNativeHealthkitCore
 
-class CharacteristicTypeModule: HybridCharacteristicTypeModuleSpec {
-  func getBloodTypeAsync() -> Promise<BloodType> {
-    return Promise.async {
+final class CharacteristicTypeModule: HybridCharacteristicTypeModuleSpec {
+  func getBloodTypeAsync() -> any Promise<BloodType> {
+    return .async {
       return try self.getBloodType()
     }
   }
 
-  func getDateOfBirthAsync() -> Promise<Date?> {
-    return Promise.async {
+  func getDateOfBirthAsync() -> any Promise<Double?> {
+    return .async {
       return try self.getDateOfBirth()
     }
   }
 
-  func getBiologicalSexAsync() -> Promise<BiologicalSex> {
-    return Promise.async {
+  func getBiologicalSexAsync() -> any Promise<BiologicalSex> {
+    return .async {
       return try self.getBiologicalSex()
     }
   }
 
-  func getFitzpatrickSkinTypeAsync() -> Promise<FitzpatrickSkinType> {
-    return Promise.async {
+  func getFitzpatrickSkinTypeAsync() -> any Promise<FitzpatrickSkinType> {
+    return .async {
       return try self.getFitzpatrickSkinType()
     }
   }
 
-  func getWheelchairUseAsync() -> Promise<WheelchairUse> {
-    return Promise.async {
+  func getWheelchairUseAsync() -> any Promise<WheelchairUse> {
+    return .async {
       return try self.getWheelchairUse()
     }
   }
@@ -45,10 +45,10 @@ class CharacteristicTypeModule: HybridCharacteristicTypeModuleSpec {
       "Got unknown biological sex value: \(biologicalSexObject.biologicalSex.rawValue)")
   }
 
-  func getDateOfBirth() throws -> Date? {
+  func getDateOfBirth() throws -> Double? {
     do {
       let components = try healthStore.dateOfBirthComponents()
-      return components.date
+      return components.date?.epochMilliseconds
     } catch {
       let nsError = error as NSError
 

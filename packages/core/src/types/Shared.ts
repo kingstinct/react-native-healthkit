@@ -1,12 +1,18 @@
-import type { AnyMap } from 'react-native-nitro-modules'
 import type { Device } from './Device'
 import type { SourceRevision } from './Source'
 
-/**
- * Untyped HealthKit metadata. The only place the packages name Nitro's untyped
- * map type, so that swapping it is a one-line change.
- */
-export type AnyMetadata = AnyMap
+/** A single value inside untyped HealthKit metadata. */
+export type MetadataValue =
+  | string
+  | number
+  | boolean
+  | bigint
+  | null
+  | MetadataValue[]
+  | { [key: string]: MetadataValue }
+
+/** Untyped HealthKit metadata. */
+export type AnyMetadata = Record<string, MetadataValue>
 
 export interface DeletedSample {
   readonly uuid: string

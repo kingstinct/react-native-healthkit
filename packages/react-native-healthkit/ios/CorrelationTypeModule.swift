@@ -23,16 +23,16 @@ func serializeCorrelationSample(correlation: HKCorrelation, unitMap: [HKQuantity
   }
 
   return CorrelationSample(
-    correlationType: CorrelationTypeIdentifier(fromString: correlation.correlationType.identifier)!,
     objects: objects,
+    startDate: correlation.startDate.epochMilliseconds,
+    endDate: correlation.endDate.epochMilliseconds,
+    metadata: serializeMetadata(correlation.metadata),
     sampleType: serializeSampleType(correlation.sampleType),
-    startDate: correlation.startDate,
-    endDate: correlation.endDate,
     hasUndeterminedDuration: correlation.hasUndeterminedDuration,
     uuid: correlation.uuid.uuidString,
     sourceRevision: serializeSourceRevision(correlation.sourceRevision),
     device: serializeDevice(hkDevice: correlation.device),
-    metadata: serializeMetadata(correlation.metadata)
+    correlationType: CorrelationTypeIdentifier(fromString: correlation.correlationType.identifier)!
   )
 }
 
@@ -52,11 +52,11 @@ func getUnitMap(correlations: [HKCorrelation]) async throws -> [HKQuantityType: 
   return unitMap
 }
 
-class CorrelationTypeModule: HybridCorrelationTypeModuleSpec {
+final class CorrelationTypeModule: HybridCorrelationTypeModuleSpec {
   func queryCorrelationSamplesWithAnchor(
     typeIdentifier: CorrelationTypeIdentifier, options: QueryOptionsWithAnchor
-  ) -> Promise<QueryCorrelationSamplesWithAnchorResponse> {
-    return Promise.async {
+  ) -> any Promise<QueryCorrelationSamplesWithAnchorResponse> {
+    return .async {
       let predicate = createPredicateForSamples(options.filter)
       let correlationType = try initializeCorrelationType(typeIdentifier.stringValue)
 
@@ -87,12 +87,14 @@ class CorrelationTypeModule: HybridCorrelationTypeModuleSpec {
   func saveCorrelationSample(
     typeIdentifier: CorrelationTypeIdentifier,
     samples: [SampleForSaving],
-    start: Date,
-    end: Date,
-    metadata: AnyMap?
-  ) -> Promise<CorrelationSample?> {
-    return Promise.async {
+    start: Double,
+    end: Double,
+    metadata: AnyJSON
+  ) -> any Promise<CorrelationSample?> {
+    return .async {
       let correlationType = try initializeCorrelationType(typeIdentifier.stringValue)
+      let start = Date(epochMilliseconds: start)
+      let end = Date(epochMilliseconds: end)
 
       var initializedSamples = Set<HKSample>()
 
@@ -115,7 +117,7 @@ class CorrelationTypeModule: HybridCorrelationTypeModuleSpec {
             quantity: quantity,
             start: start,
             end: end,
-            metadata: anyMapToDictionaryOptional(quantitySample.metadata)
+            metadata: try deserializeMetadata(quantitySample.metadata)
           )
           initializedSamples.insert(hkQuantitySample)
 
@@ -125,9 +127,9 @@ class CorrelationTypeModule: HybridCorrelationTypeModuleSpec {
           let hkCategorySample = HKCategorySample(
             type: categoryType,
             value: Int(categorySample.value),
-            start: categorySample.start,
-            end: categorySample.end,
-            metadata: anyMapToDictionary(categorySample.metadata)
+            start: Date(epochMilliseconds: categorySample.start),
+            end: Date(epochMilliseconds: categorySample.end),
+            metadata: try deserializeMetadata(categorySample.metadata)
           )
           initializedSamples.insert(hkCategorySample)
         }
@@ -142,7 +144,7 @@ class CorrelationTypeModule: HybridCorrelationTypeModuleSpec {
         start: start,
         end: end,
         objects: initializedSamples,
-        metadata: anyMapToDictionaryOptional(metadata)
+        metadata: try deserializeMetadata(metadata)
       )
 
       let succeeded = try await saveAsync(sample: correlation)
@@ -157,8 +159,8 @@ class CorrelationTypeModule: HybridCorrelationTypeModuleSpec {
 
   func queryCorrelationSamples(
     typeIdentifier: CorrelationTypeIdentifier, options: QueryOptionsWithSortOrder
-  ) -> Promise<[CorrelationSample]> {
-    return Promise.async {
+  ) -> any Promise<[CorrelationSample]> {
+    return .async {
       let correlationType = try initializeCorrelationType(typeIdentifier.stringValue)
 
       let samples = try await sampleQueryAsync(

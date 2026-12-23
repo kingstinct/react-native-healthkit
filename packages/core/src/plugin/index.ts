@@ -14,7 +14,7 @@ export interface HealthKitEntitlementsProps {
   /**
    * Adds the background-delivery entitlement. Enabled by default; set to
    * `false` to opt out. Launch-time observer registration needs no AppDelegate
-   * change: the core pod hooks UIApplicationDidFinishLaunchingNotification.
+   * change: the core package hooks UIApplicationDidFinishLaunchingNotification.
    */
   readonly background?: boolean
   /**

@@ -11,7 +11,7 @@ import HealthKit
 import NitroModules
 import ReactNativeHealthkitCore
 
-class HealthRecordsModule: HybridHealthRecordsModuleSpec {
+final class HealthRecordsModule: HybridHealthRecordsModuleSpec {
   var _runningQueries: [String: HKQuery] = [:]
   // JS subscriptions routed through the shared BackgroundDeliveryManager's
   // launch-time observer instead of a second HKObserverQuery.
@@ -38,10 +38,10 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
       "Got unrecognized AuthorizationStatus rawValue: \(authStatus.rawValue)")
   }
 
-  func getRequestStatusForAuthorization(toRead: [ClinicalTypeIdentifier]) -> Promise<
+  func getRequestStatusForAuthorization(toRead: [ClinicalTypeIdentifier]) -> any Promise<
     AuthorizationRequestStatus
   > {
-    return Promise.async {
+    return .async {
       let types = clinicalTypesFromArray(toRead)
 
       if types.isEmpty {
@@ -57,8 +57,8 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
     }
   }
 
-  func requestAuthorization(toRead: [ClinicalTypeIdentifier]) -> Promise<Bool> {
-    return Promise.async {
+  func requestAuthorization(toRead: [ClinicalTypeIdentifier]) -> any Promise<Bool> {
+    return .async {
       let types = clinicalTypesFromArray(toRead)
 
       if types.isEmpty {
@@ -71,8 +71,8 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
 
   func queryClinicalRecords(
     clinicalType: ClinicalTypeIdentifier, options: QueryOptionsWithSortOrder
-  ) -> Promise<[ClinicalRecord]> {
-    return Promise.async {
+  ) -> any Promise<[ClinicalRecord]> {
+    return .async {
       let sampleType = try clinicalTypeFrom(clinicalType)
       let predicate = createPredicateForClinicalRecords(options.filter)
 
@@ -94,8 +94,8 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
 
   func queryClinicalRecordsWithAnchor(
     clinicalType: ClinicalTypeIdentifier, options: QueryOptionsWithAnchor
-  ) -> Promise<ClinicalRecordsWithAnchorResponse> {
-    return Promise.async {
+  ) -> any Promise<ClinicalRecordsWithAnchorResponse> {
+    return .async {
       let sampleType = try clinicalTypeFrom(clinicalType)
       let predicate = createPredicateForClinicalRecords(options.filter)
 
@@ -123,7 +123,7 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
 
   func subscribeToObserverQuery(
     clinicalType: ClinicalTypeIdentifier,
-    callback: @escaping (OnChangeCallbackArgs) -> Void
+    callback: any Callback<OnChangeCallbackArgs, Void>
   ) throws -> String {
     let typeIdString = clinicalType.stringValue
 
@@ -184,8 +184,8 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
 
   func configureBackgroundTypes(
     typeIdentifiers: [ClinicalTypeIdentifier], updateFrequency: UpdateFrequency
-  ) -> Promise<Bool> {
-    return Promise.async {
+  ) -> any Promise<Bool> {
+    return .async {
       guard let frequency = HKUpdateFrequency(rawValue: Int(updateFrequency.rawValue)) else {
         throw runtimeErrorWithPrefix("Invalid update frequency rawValue: \(updateFrequency)")
       }
@@ -199,8 +199,8 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
     }
   }
 
-  func clearBackgroundTypes() -> Promise<Bool> {
-    return Promise.async {
+  func clearBackgroundTypes() -> any Promise<Bool> {
+    return .async {
       BackgroundDeliveryManager.shared.clearConfiguration(scope: backgroundDeliveryScope)
       return true
     }
@@ -208,8 +208,8 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
 
   func enableBackgroundDelivery(
     clinicalType: ClinicalTypeIdentifier, updateFrequency: UpdateFrequency
-  ) -> Promise<Bool> {
-    return Promise.async {
+  ) -> any Promise<Bool> {
+    return .async {
       guard let frequency = HKUpdateFrequency(rawValue: Int(updateFrequency.rawValue)) else {
         throw runtimeErrorWithPrefix("Invalid update frequency rawValue: \(updateFrequency)")
       }
@@ -228,8 +228,8 @@ class HealthRecordsModule: HybridHealthRecordsModuleSpec {
     }
   }
 
-  func disableBackgroundDelivery(clinicalType: ClinicalTypeIdentifier) -> Promise<Bool> {
-    return Promise.async {
+  func disableBackgroundDelivery(clinicalType: ClinicalTypeIdentifier) -> any Promise<Bool> {
+    return .async {
       let type = try clinicalTypeFrom(clinicalType)
 
       return try await withCheckedThrowingContinuation { continuation in

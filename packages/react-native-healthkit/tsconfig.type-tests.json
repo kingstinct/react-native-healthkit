@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/type-tests/**/*.ts"],
+  "include": ["src/type-tests/**/*.ts", "src/nitro-runtime.d.ts"],
   "exclude": [],
   "compilerOptions": {
     "noEmit": true

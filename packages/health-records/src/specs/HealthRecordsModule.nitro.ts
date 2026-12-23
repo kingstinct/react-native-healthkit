@@ -1,26 +1,32 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { type HybridObject, iOS } from 'nitro-core'
 import type {
   AuthorizationRequestStatus,
   AuthorizationStatus,
 } from '../types/Auth'
 import type { UpdateFrequency } from '../types/Background'
+import type { ClinicalTypeIdentifier } from '../types/ClinicalTypeIdentifier'
+import type { OnChangeCallbackArgs } from '../types/Subscriptions'
 import type {
   ClinicalRecord,
   ClinicalRecordsWithAnchorResponse,
-} from '../types/ClinicalRecord'
-import type { ClinicalTypeIdentifier } from '../types/ClinicalTypeIdentifier'
-import type {
   QueryOptionsWithAnchor,
   QueryOptionsWithSortOrder,
-} from '../types/QueryOptions'
-import type { OnChangeCallbackArgs } from '../types/Subscriptions'
+} from '../wire/types'
+
+export * from '#nitro/HealthRecordsModule'
 
 /**
  * Access to clinical health records (FHIR data) in HealthKit.
  *
  * @see {@link https://developer.apple.com/documentation/healthkit/accessing-health-records Apple Docs }
  */
-export interface HealthRecordsModule extends HybridObject<{ ios: 'swift' }> {
+@iOS({
+  language: 'swift',
+  implementation: { className: 'HealthRecordsModule' },
+})
+export declare class HealthRecordsModule extends HybridObject {
+  constructor()
+
   /**
    * @see {@link https://developer.apple.com/documentation/healthkit/hkhealthstore/1614180-ishealthdataavailable Apple Docs }
    */
@@ -87,7 +93,7 @@ export interface HealthRecordsModule extends HybridObject<{ ios: 'swift' }> {
    * persisted to UserDefaults.
    *
    * Requires the background-delivery entitlement (added by the config plugin
-   * unless `background: false`). No AppDelegate change is needed; the pod
+   * unless `background: false`). No AppDelegate change is needed; the package
    * registers the observers on UIApplicationDidFinishLaunchingNotification.
    */
   configureBackgroundTypes(

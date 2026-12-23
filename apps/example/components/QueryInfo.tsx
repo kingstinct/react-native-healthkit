@@ -1,4 +1,5 @@
 import { Button, HStack, Text } from '@expo/ui/swift-ui'
+import { buttonStyle } from '@expo/ui/swift-ui/modifiers'
 
 export const QueryInfo = ({
   queryTime,
@@ -18,9 +19,11 @@ export const QueryInfo = ({
         <Text>{`Deleted samples: ${deletedSamples?.length}`}</Text>
       ) : null}
       {anchor ? <Text>{`Anchor: ${anchor.substring(0, 20)}...`}</Text> : null}
-      <Button onPress={onFetchMore} variant="borderedProminent">
-        Fetch More
-      </Button>
+      <Button
+        onPress={onFetchMore}
+        label="Fetch More"
+        modifiers={[buttonStyle('borderedProminent')]}
+      />
     </HStack>
   )
 }

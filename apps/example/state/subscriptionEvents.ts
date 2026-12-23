@@ -19,7 +19,7 @@ import {
   AllQuantityTypeIdentifierInApp,
   AllSampleTypesInApp,
 } from '@/constants/AllUsedIdentifiersInApp'
-import { atomWithMMKV } from '@/utils/atomWithMMKV'
+import { atomWithFile } from '@/utils/atomWithFile'
 
 type SubscriptionEvent = {
   sampleTypeIdentifier: SampleTypeIdentifier
@@ -30,7 +30,7 @@ type SubscriptionEvent = {
 
 const defaultStore = getDefaultStore()
 
-export const subscriptionEvents = atomWithMMKV<SubscriptionEvent[]>(
+export const subscriptionEvents = atomWithFile<SubscriptionEvent[]>(
   'subscriptionEvents',
   [],
 )

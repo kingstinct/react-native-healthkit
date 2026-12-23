@@ -125,21 +125,7 @@ const CoreTab = () => {
 
   return (
     <Host style={{ flex: 1 }}>
-      <List
-        scrollEnabled
-        // editModeEnabled={editModeEnabled}
-        onSelectionChange={(items) =>
-          alert(`indexes of selected items: ${items.join(', ')}`)
-        }
-        // moveEnabled={moveEnabled}
-        onMoveItem={(from, to) =>
-          alert(`moved item at index ${from} to index ${to}`)
-        }
-        onDeleteItem={(item) => alert(`deleted item at index: ${item}`)}
-        listStyle="automatic"
-        // deleteEnabled={deleteEnabled}
-        // selectEnabled={selectEnabled}
-      >
+      <List>
         <Section title="Auth (stepCount)">
           {authStuff.map((item) => (
             <ListItem

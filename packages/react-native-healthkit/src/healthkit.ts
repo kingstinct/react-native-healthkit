@@ -8,7 +8,6 @@ import { createUnavailableHelpers } from '@react-native-healthkit/core'
 // It assumes that index.ios.ts exports a default object matching the Healthkit native module structure.
 import type ReactNativeHealthkit from './healthkit.ios'
 import type { SourceProxy } from './specs/SourceProxy.nitro'
-import type { WorkoutProxy } from './specs/WorkoutProxy.nitro'
 import { AuthorizationRequestStatus, AuthorizationStatus } from './types/Auth'
 import type {
   CategorySamplesWithAnchorResponseTyped,
@@ -49,6 +48,7 @@ import type {
   QueryOptionsWithSortOrder,
   QueryOptionsWithSortOrderAndUnit,
 } from './types/QueryOptions'
+import type { WorkoutProxy } from './types/Workouts'
 
 export * from './types'
 

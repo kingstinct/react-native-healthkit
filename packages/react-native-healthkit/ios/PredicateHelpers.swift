@@ -6,9 +6,10 @@
 //
 
 import HealthKit
-import ReactNativeHealthkitCore
+// Public, because the generated structs are public and conform to its protocols
+public import ReactNativeHealthkitCore
 
-func createSourcePredicate(_ sources: [HybridSourceProxySpec]?) -> NSPredicate? {
+func createSourcePredicate(_ sources: [any HybridSourceProxySpec]?) -> NSPredicate? {
   if let sources = sources {
 
     let sourceSet = Set(
@@ -70,13 +71,13 @@ func createPredicateForWorkoutBase(_ filter: FilterForWorkoutsBase?) -> NSPredic
 func getPredicateForWorkoutBase(_ filter: FilterForWorkouts?) -> FilterForWorkoutsBase? {
   if let filter = filter {
     return FilterForWorkoutsBase(
+      metadata: filter.metadata,
+      date: filter.date,
+      sources: filter.sources,
       workoutActivityType: filter.workoutActivityType,
       duration: filter.duration,
-      metadata: filter.metadata,
       uuid: filter.uuid,
-      sources: filter.sources,
-      uuids: filter.uuids,
-      date: filter.date,
+      uuids: filter.uuids
     )
   }
   return nil
@@ -161,6 +162,10 @@ extension PredicateWithMetadataKey: MetadataPredicateConvertible {
   }
 
   public var metadataValue: Any? {
+    if let dateValue = dateValue {
+      return Date(epochMilliseconds: dateValue)
+    }
+
     switch value {
     case .first(let boolValue):
       return NSNumber(value: boolValue ? 1 : 0)
@@ -168,8 +173,6 @@ extension PredicateWithMetadataKey: MetadataPredicateConvertible {
       return stringValue
     case .third(let doubleValue):
       return NSNumber(value: doubleValue)
-    case .fourth(let dateValue):
-      return dateValue
     case nil:
       return nil
     }
@@ -235,12 +238,12 @@ func createOrPredicateForSamples(OR: [FilterForSamplesBase]?) -> NSPredicate? {
 func getPredicateForSamplesBase(_ filter: FilterForSamples?) -> FilterForSamplesBase? {
   if let filter = filter {
     return FilterForSamplesBase(
-      uuid: filter.uuid,
-      uuids: filter.uuids,
       metadata: filter.metadata,
       date: filter.date,
       workout: filter.workout,
-      sources: filter.sources
+      sources: filter.sources,
+      uuid: filter.uuid,
+      uuids: filter.uuids
     )
   }
   return nil

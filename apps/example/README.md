@@ -1,50 +1,37 @@
-# Welcome to your Expo app 👋
+# Example app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Shows the packages in `packages/`, and runs the [contract tests](contracts/) that CI uses. It is on Expo SDK 59, which is in beta, and doesn't run in Expo Go.
 
-## Get started
+## Run it
 
-1. Install dependencies
+From the repo root:
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+bun install
+bun codegen
+cd apps/example
+bun run ios
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+You need Xcode 27.
 
-## Learn more
+## Two builds of one app
 
-To learn more about developing your project with Expo, look at the following resources:
+The iOS project is generated, so the same app can be built with either dependency manager:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| | Command | Open in Xcode |
+| --- | --- | --- |
+| Swift Package Manager (default) | `bun run build-sim` | `ios/RNHealthKit.xcodeproj` |
+| CocoaPods | `bun run build-sim:cocoapods` | `ios/RNHealthKit.xcworkspace` |
 
-## Join the community
+Both regenerate `ios/`, so don't keep changes there. `app.config.ts` holds the only difference: it sets `ios.useCocoaPods` from `IOS_DEPENDENCY_MANAGER`.
 
-Join our community of developers creating universal apps.
+**CocoaPods doesn't build yet.** `pod install` stops at "The `NitroModules` pod failed to validate", until Nitro v1 supports CocoaPods ([margelo/nitro#2054](https://github.com/margelo/nitro/pull/2054)).
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Contract tests
+
+With the app built and [applesimutils](https://github.com/wix/AppleSimulatorUtils) installed:
+
+```sh
+bun run contracts <SIMULATOR_UUID>
+```

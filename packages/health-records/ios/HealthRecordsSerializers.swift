@@ -11,15 +11,16 @@ import HealthKit
 import NitroModules
 import ReactNativeHealthkitCore
 
-func serializeMetadata(_ metadata: [String: Any]?) -> AnyMap {
-  return anyMapFromMetadata(
-    ReactNativeHealthkitCore.serializeMetadata(metadata, options: .default))
+func serializeMetadata(_ metadata: [String: Any]?) -> AnyJSON {
+  return AnyJSON(
+    data: metadataToJSON(
+      ReactNativeHealthkitCore.serializeMetadata(metadata, options: .default)))
 }
 
 func serializeDeletedSample(sample: HKDeletedObject) -> DeletedSample {
   return DeletedSample(
-    uuid: sample.uuid.uuidString,
-    metadata: serializeMetadata(sample.metadata)
+    metadata: serializeMetadata(sample.metadata),
+    uuid: sample.uuid.uuidString
   )
 }
 
@@ -103,16 +104,16 @@ func serializeClinicalRecord(_ record: HKClinicalRecord) throws -> ClinicalRecor
   }
 
   return ClinicalRecord(
-    clinicalType: clinicalType,
-    displayName: record.displayName,
-    fhirResource: try serializeFHIRResource(record.fhirResource),
+    startDate: record.startDate.epochMilliseconds,
+    endDate: record.endDate.epochMilliseconds,
+    metadata: serializeMetadata(record.metadata),
     sampleType: serializeSampleType(record.sampleType),
-    startDate: record.startDate,
-    endDate: record.endDate,
     hasUndeterminedDuration: record.hasUndeterminedDuration,
     uuid: record.uuid.uuidString,
     sourceRevision: serializeSourceRevision(record.sourceRevision),
     device: serializeDevice(hkDevice: record.device),
-    metadata: serializeMetadata(record.metadata)
+    clinicalType: clinicalType,
+    displayName: record.displayName,
+    fhirResource: try serializeFHIRResource(record.fhirResource)
   )
 }

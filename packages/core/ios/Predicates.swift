@@ -12,8 +12,10 @@ import HealthKit
 
 /// Adopted by each package's generated `DateFilter` struct.
 public protocol DateFilterConvertible {
-  var startDate: Date? { get }
-  var endDate: Date? { get }
+  /// Epoch milliseconds
+  var startDate: Double? { get }
+  /// Epoch milliseconds
+  var endDate: Double? { get }
   var strictStartDate: Bool? { get }
   var strictEndDate: Bool? { get }
 }
@@ -41,8 +43,8 @@ public func createDatePredicate(_ dateFilter: (any DateFilterConvertible)?) -> N
   }
 
   return HKQuery.predicateForSamples(
-    withStart: dateFilter.startDate,
-    end: dateFilter.endDate,
+    withStart: dateFilter.startDate.map(Date.init(epochMilliseconds:)),
+    end: dateFilter.endDate.map(Date.init(epochMilliseconds:)),
     options: options
   )
 }

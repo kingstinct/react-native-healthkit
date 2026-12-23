@@ -78,8 +78,9 @@ export default function WorkoutsScreen() {
           onFetchMore={() => queryWorkoutSamples(anchor)}
         />
 
-        <List scrollEnabled>
+        <List>
           <Button
+            label="Create workout"
             onPress={async () => {
               const workout = await saveWorkoutSample(
                 WorkoutActivityType.americanFootball,
@@ -108,9 +109,7 @@ export default function WorkoutsScreen() {
               )
               console.log(JSON.stringify(workout, null, 2))
             }}
-          >
-            Create workout
-          </Button>
+          />
           {workouts.map((item) => (
             <ListItem
               key={item.uuid}

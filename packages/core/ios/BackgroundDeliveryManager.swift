@@ -30,7 +30,7 @@ public struct BackgroundDeliveryScope: Hashable {
 /// UIApplicationDidFinishLaunchingNotification, so no AppDelegate change is needed.
 /// The `@objc(RNHealthKitCoreBackgroundDeliveryManager)` name is what that hook looks up
 /// at runtime. It is deliberately not the bare `BackgroundDeliveryManager`: versions of
-/// `@kingstinct/react-native-healthkit` from before this pod existed export a class under
+/// `@kingstinct/react-native-healthkit` from before this package existed export a class under
 /// that name, and an app that upgrades only `@react-native-healthkit/health-records` would
 /// otherwise load two classes with one name, leaving `NSClassFromString` to pick either.
 ///

@@ -57,7 +57,7 @@ subscribeToChanges('HKQuantityTypeIdentifierStepCount', async () => {
 await clearBackgroundTypes()
 ```
 
-- No AppDelegate changes are needed. The pod registers observers on `UIApplicationDidFinishLaunchingNotification`.
+- No AppDelegate changes are needed. The native code registers observers on `UIApplicationDidFinishLaunchingNotification`.
 - Change events that arrive before JS attaches a handler are buffered natively and delivered once `subscribeToChanges` is called for that type. Attach handlers early (at module load or in your root component) so the wake isn't wasted.
 - `enableBackgroundDelivery(id, frequency)`, `disableBackgroundDelivery(id)` and `disableAllBackgroundDelivery()` are the raw HealthKit calls. Without an observer registered at launch they won't wake a terminated app, so prefer `configureBackgroundTypes`.
 - **Frequency is a maximum.** iOS may batch deliveries, and some types (e.g. steps) are capped at hourly regardless of what you request.

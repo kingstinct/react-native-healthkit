@@ -197,7 +197,8 @@ rm -f "$METRO_LOG"
 if ! curl -fsS --max-time 2 "http://127.0.0.1:${METRO_PORT}/status" >/dev/null 2>&1; then
   (
     cd "$APP_DIR"
-    CI=1 bun start --clear --port "$METRO_PORT" >"$METRO_LOG" 2>&1
+    # A fixed runtime version keeps manifest requests fast, see app.config.ts.
+    CI=1 STATIC_RUNTIME_VERSION=contracts bun start --clear --port "$METRO_PORT" >"$METRO_LOG" 2>&1
   ) &
   METRO_PID="$!"
 
@@ -210,6 +211,15 @@ if ! curl -fsS --max-time 2 "http://127.0.0.1:${METRO_PORT}/status" >/dev/null 2
     fi
     sleep 1
   done
+fi
+
+# The dev client tries the launch URL once, for ten seconds, and otherwise stays
+# on its home screen. Request the manifest first, so the slow first response is
+# out of the way before the app asks.
+if ! curl -fsS --max-time 120 -H 'expo-platform: ios' -H 'Accept: application/expo+json,application/json' \
+  "http://127.0.0.1:${METRO_PORT}/" >/dev/null; then
+  dump_debug_artifacts "Metro did not serve the app manifest."
+  exit 1
 fi
 
 run_with_timeout 60 xcrun simctl terminate "$SIMULATOR_ID" "$APP_ID" >/dev/null 2>&1 || true
@@ -259,9 +269,22 @@ if [ -n "$MEMORY_SAMPLE_LOG" ]; then
   SAMPLER_PID="$!"
 fi
 
+# On iOS 27.0 simulators the system's activity scheduler, dasd, can deadlock.
+# HealthKit calls then never return and no report appears. Restarting dasd
+# releases them, also in an app that is already waiting. A failed contract still
+# fails. The restarts are logged, so a hang that only they resolve is visible.
+restart_activity_scheduler() {
+  echo "No contract report after ${ATTEMPT}s; restarting the simulator's dasd in case it is stuck." >&2
+  run_with_timeout 30 xcrun simctl spawn "$SIMULATOR_ID" \
+    launchctl kickstart -k user/foreground/com.apple.dasd >/dev/null 2>&1 || true
+}
+
 ATTEMPT=0
 until [ -f "$REPORT_PATH" ]; do
   ATTEMPT=$((ATTEMPT + 1))
+  if [ $((ATTEMPT % 120)) -eq 0 ]; then
+    restart_activity_scheduler
+  fi
   if [ "$ATTEMPT" -ge "$REPORT_TIMEOUT_SECONDS" ]; then
     dump_debug_artifacts "Contract report was not produced."
     exit 1

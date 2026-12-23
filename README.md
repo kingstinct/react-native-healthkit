@@ -23,16 +23,33 @@ This library is provided as-is without any warranty and is not affiliated with A
 
 ## Installation
 
-[`@react-native-healthkit/core`](packages/core) holds the code shared with [`@react-native-healthkit/health-records`](packages/health-records): types, config plugin building blocks and the `ReactNativeHealthkitCore` pod. It is a regular dependency pinned to an exact version, so your package manager installs the matching copy for you and there is no version to keep in sync. In a bare React Native app you additionally need it in your own `package.json`, because the React Native CLI only autolinks packages listed there.
+### Requirements
+
+This version is built on Nitro v1, which is still in prerelease:
+
+| | Minimum |
+| --- | --- |
+| React Native | 0.88, with the iOS app on Swift Package Manager (CocoaPods is not supported) |
+| Expo | SDK 59 (in beta), with `"useCocoaPods": false`. SDK 58's SwiftPM preview is untested |
+| iOS | 16.0 |
+| Xcode | 27 (Swift 6.4) |
+| `react-native-nitro-modules` and `nitro-core` | exactly `1.0.0-nightly.145.g8bde43445887` |
+
+Your app's iOS deployment target has to be at least 16.0. The React Native template still sets 15.1; Expo SDK 59 already sets 16.4.
+
+If you use an older React Native, CocoaPods or Expo SDK 57 or older, stay on version 16.
+
+[`@react-native-healthkit/core`](packages/core) holds the code shared with [`@react-native-healthkit/health-records`](packages/health-records): types, config plugin building blocks and the `ReactNativeHealthkitCore` Swift package. It is a regular dependency pinned to an exact version, so your package manager installs the matching copy for you and React Native links it for you.
 
 ### Expo
 Usage with Expo is possible - just keep in mind it will not work in Expo Go and [you'll need to roll your own Dev Client](https://docs.expo.dev/development/getting-started/). 
 
-1. `yarn add @kingstinct/react-native-healthkit react-native-nitro-modules`
-2. Update your app.json with the config plugin:
+1. `yarn add @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887`
+2. Update your app.json with the config plugin, and turn on Swift Package Manager. Expo SDK 59 only does that by itself for new projects.
 ```json
 {
   "expo": {
+    "ios": { "useCocoaPods": false },
     "plugins": ["@kingstinct/react-native-healthkit"]
   }
 }
@@ -51,16 +68,15 @@ this will give you defaults that make the app build without any further configur
   }
 }
 ```
-3. Build a new Dev Client
+3. If the project used CocoaPods before, run `npx expo prebuild --clean`. It regenerates the `ios` directory, so skip it if you edit that by hand.
+4. Build a new Dev Client
 
 ### Native or Expo Bare Workflow
-1. `yarn add @kingstinct/react-native-healthkit @react-native-healthkit/core react-native-nitro-modules`
-
-   `@react-native-healthkit/core` is installed automatically as a dependency, but the React Native CLI only autolinks packages listed in your own `package.json`, so name it explicitly here.
-2. `npx pod-install`
-3. Set `NSHealthUpdateUsageDescription` and `NSHealthShareUsageDescription` in your `Info.plist` 
-4. Enable the HealthKit capability for the project in Xcode.
-5. Since this package is using Swift you might also need to add a bridging header in your project if you haven't already, you can [find more about that in the official React Native docs](https://reactnative.dev/docs/native-modules-ios#exporting-swift)
+1. `yarn add @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887`
+2. Set the iOS deployment target of your app to 16.0 or later in Xcode.
+3. `npx react-native spm`, or `npx react-native spm add --deintegrate` if the project still uses CocoaPods.
+4. Set `NSHealthUpdateUsageDescription` and `NSHealthShareUsageDescription` in your `Info.plist` 
+5. Enable the HealthKit capability for the project in Xcode.
 
 ## Usage
 
@@ -191,6 +207,16 @@ Other tips for keeping memory in check when working with large datasets:
 ## Community guides
 
 - [Keeping an app in sync with Apple Health](https://nopitown.com/blog/syncing-health-kit-data-in-react-native) — Start with an initial import, then use HealthKit query anchors to fetch only what has changed since the last sync.
+
+## Migration to 17.0.0
+
+The JavaScript API is the same, but the native side moved to Nitro v1 and Swift Package Manager. See [Requirements](#requirements) before upgrading. Some behaviour at the edges changed:
+- An invalid `Date` (`new Date(NaN)`) now rejects with an error that names the argument. It used to be read as an arbitrary date.
+- Methods that return a Promise and take a date, a filter or metadata now reject when such an argument has the wrong type. They used to throw before returning a Promise. With `await` there is no difference; with `.catch()` the error now arrives there.
+- `NaN`, `Infinity` and an invalid `Date` in metadata now reject when saving, at any depth, because metadata crosses to native as JSON. Should HealthKit hold such a value, it is read as `null`.
+- A `Date` in metadata is saved as an ISO string.
+- Some dates used to come back one millisecond early because of rounding. They no longer do.
+- Native objects such as workouts and sources no longer have the `name` property Nitro used to add to them. The `name` of a source is unaffected.
 
 ## Migration to 9.0.0
 

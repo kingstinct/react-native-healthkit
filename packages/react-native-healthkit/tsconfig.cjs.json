@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
     // Essential options for CJS output
-    "module": "CommonJS",
+    "module": "node16", // The package has no "type", so this emits CommonJS
     "outDir": "./lib/commonjs",
-    "moduleResolution": "node", // Classic Node resolution for CommonJS
+    "moduleResolution": "node16", // Resolves "#nitro/*" through package.json "imports"
 
     // Core TypeScript settings (previously inherited or defaults)
     "target": "es2020", // Or your desired JS target, ES2020 is a safe bet

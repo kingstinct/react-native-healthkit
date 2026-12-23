@@ -2,17 +2,18 @@ import HealthKit
 import NitroModules
 import ReactNativeHealthkitCore
 
-func emptyStatisticsResponse(from: Date?, to: Date?) -> QueryStatisticsResponse {
+/// `from` and `to` are epoch milliseconds, as they came from JS.
+func emptyStatisticsResponse(from: Double?, to: Double?) -> QueryStatisticsResponse {
   return QueryStatisticsResponse(
+    mostRecentQuantityDateInterval: nil,
+    startDate: from,
+    endDate: to,
     averageQuantity: nil,
     maximumQuantity: nil,
     minimumQuantity: nil,
     sumQuantity: nil,
     mostRecentQuantity: nil,
-    mostRecentQuantityDateInterval: nil,
     duration: nil,
-    startDate: from,
-    endDate: to,
     sources: []
   )
 }
@@ -96,8 +97,8 @@ func serializeStatistics(gottenStats: HKStatistics, unit: HKUnit) -> QueryStatis
   var mostRecentQuantityDateInterval: QuantityDateInterval?
   if let mostRecentDateInterval = gottenStats.mostRecentQuantityDateInterval() {
     mostRecentQuantityDateInterval = QuantityDateInterval(
-      from: mostRecentDateInterval.start,
-      to: mostRecentDateInterval.end
+      from: mostRecentDateInterval.start.epochMilliseconds,
+      to: mostRecentDateInterval.end.epochMilliseconds
     )
   }
 
@@ -111,15 +112,15 @@ func serializeStatistics(gottenStats: HKStatistics, unit: HKUnit) -> QueryStatis
   }
 
   return QueryStatisticsResponse(
+    mostRecentQuantityDateInterval: mostRecentQuantityDateInterval,
+    startDate: gottenStats.startDate.epochMilliseconds,
+    endDate: gottenStats.endDate.epochMilliseconds,
     averageQuantity: averageQuantity,
     maximumQuantity: maximumQuantity,
     minimumQuantity: minimumQuantity,
     sumQuantity: sumQuantity,
     mostRecentQuantity: mostRecentQuantity,
-    mostRecentQuantityDateInterval: mostRecentQuantityDateInterval,
     duration: duration,
-    startDate: gottenStats.startDate,
-    endDate: gottenStats.endDate,
     sources: sources
   )
 }
@@ -230,8 +231,8 @@ func serializeStatisticsPerSource(gottenStats: HKStatistics, unit: HKUnit)
       var mostRecentQuantityDateInterval: QuantityDateInterval?
       if let mostRecentDateInterval = gottenStats.mostRecentQuantityDateInterval(for: source) {
         mostRecentQuantityDateInterval = QuantityDateInterval(
-          from: mostRecentDateInterval.start,
-          to: mostRecentDateInterval.end
+          from: mostRecentDateInterval.start.epochMilliseconds,
+          to: mostRecentDateInterval.end.epochMilliseconds
         )
       }
 
@@ -245,16 +246,16 @@ func serializeStatisticsPerSource(gottenStats: HKStatistics, unit: HKUnit)
       }
 
       return QueryStatisticsResponseFromSingleSource(
+        mostRecentQuantityDateInterval: mostRecentQuantityDateInterval,
+        startDate: gottenStats.startDate.epochMilliseconds,
+        endDate: gottenStats.endDate.epochMilliseconds,
         source: serializeSourceStruct(source),
-        startDate: gottenStats.startDate,
-        endDate: gottenStats.endDate,
         duration: duration,
         averageQuantity: averageQuantity,
         maximumQuantity: maximumQuantity,
         minimumQuantity: minimumQuantity,
         sumQuantity: sumQuantity,
-        mostRecentQuantity: mostRecentQuantity,
-        mostRecentQuantityDateInterval: mostRecentQuantityDateInterval
+        mostRecentQuantity: mostRecentQuantity
       )
     }
   }
@@ -281,12 +282,12 @@ func handleHKNoDataOrThrow<T>(
   }
 }
 
-class QuantityTypeModule: HybridQuantityTypeModuleSpec {
+final class QuantityTypeModule: HybridQuantityTypeModuleSpec {
   func queryStatisticsForQuantitySeparateBySource(
     identifier: QuantityTypeIdentifier, statistics: [StatisticsOptions],
     options: StatisticsQueryOptionsWithStringUnit?
-  ) -> Promise<[QueryStatisticsResponseFromSingleSource]> {
-    return Promise.async {
+  ) -> any Promise<[QueryStatisticsResponseFromSingleSource]> {
+    return .async {
       let quantityType = try initializeQuantityType(identifier.stringValue)
 
       if let gottenStats = try await retryingWhileStoreReopens({
@@ -308,17 +309,17 @@ class QuantityTypeModule: HybridQuantityTypeModuleSpec {
   }
 
   func queryStatisticsCollectionForQuantitySeparateBySource(
-    identifier: QuantityTypeIdentifier, statistics: [StatisticsOptions], anchorDate: Date,
+    identifier: QuantityTypeIdentifier, statistics: [StatisticsOptions], anchorDate: Double,
     intervalComponents: IntervalComponents, options: StatisticsQueryOptionsWithStringUnit?
-  ) -> Promise<[QueryStatisticsResponseFromSingleSource]> {
-    return Promise.async {
+  ) -> any Promise<[QueryStatisticsResponseFromSingleSource]> {
+    return .async {
       let quantityType = try initializeQuantityType(identifier.stringValue)
 
       if let statistics = try await retryingWhileStoreReopens({
         try await queryStatisticsCollectionForQuantityInternal(
           quantityType: quantityType,
           statistics: statistics,
-          anchorDate: anchorDate,
+          anchorDate: Date(epochMilliseconds: anchorDate),
           intervalComponents: intervalComponents,
           options: options
         )
@@ -361,8 +362,8 @@ class QuantityTypeModule: HybridQuantityTypeModuleSpec {
     identifier: QuantityTypeIdentifier,
     statistics: [StatisticsOptions],
     options: StatisticsQueryOptionsWithStringUnit?
-  ) -> Promise<QueryStatisticsResponse> {
-    return Promise.async {
+  ) -> any Promise<QueryStatisticsResponse> {
+    return .async {
       let quantityType = try initializeQuantityType(identifier.stringValue)
 
       if let gottenStats = try await retryingWhileStoreReopens({
@@ -388,17 +389,17 @@ class QuantityTypeModule: HybridQuantityTypeModuleSpec {
   }
 
   func queryStatisticsCollectionForQuantity(
-    identifier: QuantityTypeIdentifier, statistics: [StatisticsOptions], anchorDate: Date,
+    identifier: QuantityTypeIdentifier, statistics: [StatisticsOptions], anchorDate: Double,
     intervalComponents: IntervalComponents, options: StatisticsQueryOptionsWithStringUnit?
-  ) -> Promise<[QueryStatisticsResponse]> {
-    return Promise.async {
+  ) -> any Promise<[QueryStatisticsResponse]> {
+    return .async {
       let quantityType = try initializeQuantityType(identifier.stringValue)
 
       if let statistics = try await retryingWhileStoreReopens({
         try await queryStatisticsCollectionForQuantityInternal(
           quantityType: quantityType,
           statistics: statistics,
-          anchorDate: anchorDate,
+          anchorDate: Date(epochMilliseconds: anchorDate),
           intervalComponents: intervalComponents,
           options: options
         )
@@ -419,8 +420,8 @@ class QuantityTypeModule: HybridQuantityTypeModuleSpec {
 
   func queryQuantitySamplesWithAnchor(
     identifier: QuantityTypeIdentifier, options: QueryOptionsWithAnchorAndStringUnit
-  ) -> Promise<QuantitySamplesWithAnchorResponse> {
-    return Promise.async {
+  ) -> any Promise<QuantitySamplesWithAnchorResponse> {
+    return .async {
       let quantityType = try initializeQuantityType(identifier.stringValue)
       let predicate = createPredicateForSamples(options.filter)
 
@@ -462,23 +463,23 @@ class QuantityTypeModule: HybridQuantityTypeModuleSpec {
     identifier: QuantityTypeIdentifierWriteable,
     unit: String,
     value: Double,
-    start: Date,
-    end: Date,
-    metadata: AnyMap?
-  ) -> Promise<QuantitySample?> {
-    return Promise.async {
+    start: Double,
+    end: Double,
+    metadata: AnyJSON
+  ) -> any Promise<QuantitySample?> {
+    return .async {
       let unit = try parseUnitStringSafe(unit)
       let quantity = HKQuantity.init(unit: unit, doubleValue: value)
       let typeIdentifier = HKQuantityType(
         HKQuantityTypeIdentifier(rawValue: identifier.stringValue)
       )
-      let metadata = anyMapToDictionaryOptional(metadata)
+      let metadata = try deserializeMetadata(metadata)
 
       let sample = HKQuantitySample.init(
         type: typeIdentifier,
         quantity: quantity,
-        start: start,
-        end: end,
+        start: Date(epochMilliseconds: start),
+        end: Date(epochMilliseconds: end),
         metadata: metadata
       )
 
@@ -490,8 +491,8 @@ class QuantityTypeModule: HybridQuantityTypeModuleSpec {
 
   func queryQuantitySamples(
     identifier: QuantityTypeIdentifier, options: QueryOptionsWithSortOrderAndStringUnit
-  ) -> Promise<[QuantitySample]> {
-    return Promise.async {
+  ) -> any Promise<[QuantitySample]> {
+    return .async {
       let quantityType = try initializeQuantityType(identifier.stringValue)
       let unit = try await getUnitToUse(unitOverride: options.unit, quantityType: quantityType)
       let samples = try await sampleQueryAsync(

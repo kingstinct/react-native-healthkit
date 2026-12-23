@@ -1,44 +1,13 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "react-native",
   "cxxNamespace": ["healthkit"],
-  "ios": {
-    "iosModuleName": "ReactNativeHealthkit"
+  "apple": {
+    "moduleName": "ReactNativeHealthkit"
   },
   "android": {
-    "androidCxxLibName": "ReactNativeHealthkit",
-    "androidNamespace": ["healthkit"]
-  },
-  "autolinking": {
-    "WorkoutsModule": {
-      "swift": "WorkoutsModule"
-    },
-    "CoreModule": {
-      "swift": "CoreModule"
-    },
-    "CharacteristicTypeModule": {
-      "swift": "CharacteristicTypeModule"
-    },
-    "QuantityTypeModule": {
-      "swift": "QuantityTypeModule"
-    },
-    "CategoryTypeModule": {
-      "swift": "CategoryTypeModule"
-    },
-    "CorrelationTypeModule": {
-      "swift": "CorrelationTypeModule"
-    },
-    "ElectrocardiogramModule": {
-      "swift": "ElectrocardiogramModule"
-    },
-    "HeartbeatSeriesModule": {
-      "swift": "HeartbeatSeriesModule"
-    },
-    "StateOfMindModule": {
-      "swift": "StateOfMindModule"
-    },
-    "MedicationModule": {
-      "swift": "MedicationModule"
-    }
+    "namespace": ["healthkit"],
+    "cxxLibName": "ReactNativeHealthkit"
   },
   "ignorePaths": ["**/node_modules"]
 }

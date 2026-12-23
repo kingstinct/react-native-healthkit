@@ -21,6 +21,13 @@
       "import": "./lib/commonjs/types/index.js",
       "require": "./lib/commonjs/types/index.js"
     },
+    "./wire": {
+      "types": "./lib/typescript/wire/index.d.ts",
+      "react-native": "./src/wire/index.ts",
+      "bun": "./src/wire/index.ts",
+      "import": "./lib/commonjs/wire/index.js",
+      "require": "./lib/commonjs/wire/index.js"
+    },
     "./plugin": {
       "types": "./lib/typescript/plugin/index.d.ts",
       "import": "./lib/commonjs/plugin/index.js",
@@ -35,11 +42,15 @@
       ],
       "plugin": [
         "./lib/typescript/plugin/index.d.ts"
+      ],
+      "wire": [
+        "./lib/typescript/wire/index.d.ts"
       ]
     }
   },
   "files": [
     "src",
+    "!src/**/*.test.ts",
     "react-native.config.js",
     "lib/commonjs",
     "lib/typescript",
@@ -48,6 +59,7 @@
     "ios/**/*.mm",
     "ios/**/*.swift",
     "ios/**/*.modulemap",
+    "Package.swift",
     "*.podspec",
     "README.md"
   ],
@@ -58,7 +70,8 @@
     "build": "bun run clean && bun run build:cjs && bun run build:types",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "bunx @biomejs/biome format --write",
-    "prepublishOnly": "test -d lib/typescript || bun run build"
+    "prepublishOnly": "test -d lib/typescript || bun run build",
+    "test": "bun test"
   },
   "keywords": [
     "react-native",
@@ -87,15 +100,18 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/react": "~19.1.17",
-    "react": "19.1.0",
-    "react-native": "0.81.5",
-    "react-native-nitro-modules": "^0.35.0",
+    "@types/react": "~19.3.0",
+    "nitro-core": "1.0.0-nightly.145.g8bde43445887",
+    "react": "19.3.0",
+    "react-native": "0.89.1",
     "typescript": "~5.9.3"
   },
   "peerDependencies": {
+    "nitro-core": "1.0.0-nightly.145.g8bde43445887",
     "react": ">=19",
-    "react-native": ">=0.79",
-    "react-native-nitro-modules": ">=0.35"
+    "react-native": ">=0.88"
+  },
+  "swiftpmConfig": {
+    "name": "ReactNativeHealthkitCore"
   }
 }

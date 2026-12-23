@@ -2,23 +2,23 @@ import HealthKit
 import NitroModules
 import ReactNativeHealthkitCore
 
-class CategoryTypeModule: HybridCategoryTypeModuleSpec {
+final class CategoryTypeModule: HybridCategoryTypeModuleSpec {
     func saveCategorySample(
         identifier: CategoryTypeIdentifierWriteable,
         value: Double,
-        startDate: Date,
-        endDate: Date,
-        metadata: AnyMap?
-    ) -> Promise<CategorySample?> {
-        return Promise.async {
+        startDate: Double,
+        endDate: Double,
+        metadata: AnyJSON
+    ) -> any Promise<CategorySample?> {
+        return .async {
           let type = try initializeCategoryType(identifier.stringValue)
 
           let sample = HKCategorySample(
               type: type,
               value: Int(value),
-              start: startDate,
-              end: endDate,
-              metadata: anyMapToDictionaryOptional(metadata)
+              start: Date(epochMilliseconds: startDate),
+              end: Date(epochMilliseconds: endDate),
+              metadata: try deserializeMetadata(metadata)
           )
 
           let succeeded = try await saveAsync(sample: sample)
@@ -30,8 +30,8 @@ class CategoryTypeModule: HybridCategoryTypeModuleSpec {
     func queryCategorySamples(
         identifier: CategoryTypeIdentifier,
         options: QueryOptionsWithSortOrder
-    ) -> Promise<[CategorySample]> {
-        return Promise.async {
+    ) -> any Promise<[CategorySample]> {
+        return .async {
           let sampleType = try initializeCategoryType(identifier.stringValue)
           let predicate = createPredicateForSamples(options.filter)
           let sortDescriptors = getSortDescriptors(ascending: options.ascending)
@@ -53,8 +53,8 @@ class CategoryTypeModule: HybridCategoryTypeModuleSpec {
     func queryCategorySamplesWithAnchor(
         identifier: CategoryTypeIdentifier,
         options: QueryOptionsWithAnchor
-    ) -> Promise<CategorySamplesWithAnchorResponse> {
-        return Promise.async {
+    ) -> any Promise<CategorySamplesWithAnchorResponse> {
+        return .async {
           let sampleType = try initializeCategoryType(identifier.stringValue)
           let predicate = createPredicateForSamples(options.filter)
 
