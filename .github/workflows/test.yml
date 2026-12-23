@@ -82,13 +82,16 @@ jobs:
               - 'packages/health-records/tsconfig*.json'
               - 'apps/example/contracts/**'
               - 'apps/example/scripts/run-healthkit-contracts.sh'
+              - 'apps/example/scripts/build-ios.sh'
               - 'apps/example/app.json'
+              - 'apps/example/app.config.ts'
               - 'apps/example/app/contracts.tsx'
               - 'apps/example/app/_layout.tsx'
               - 'apps/example/app/auth.tsx'
               - 'apps/example/constants/AllUsedIdentifiersInApp.ts'
               - 'apps/example/ios/**'
               - 'apps/example/package.json'
+              - '.github/actions/setup-ios/**'
               - '.github/workflows/test.yml'
             swift_native:
               - 'packages/core/ios/**'
@@ -193,104 +196,68 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: ".bun-version"
-
-      - name: Install dependencies
-        run: bun install --ignore-scripts --frozen-lockfile
-
-      ## Resolved by glob rather than pinned: the xcode-27 image ships a single Xcode named after
-      ## the exact release it carries (Xcode_27_beta_6.app, Xcode_27.0.app, ...), so a literal path
-      ## rots every time the image is updated.
-      - name: Select Xcode 27
-        run: |
-          XCODE_APP="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1)"
-          if [ -z "$XCODE_APP" ]; then
-            echo "No Xcode 27 on this runner — the iOS 27 SDK is required." >&2
-            exit 1
-          fi
-          sudo xcode-select -s "$XCODE_APP"
-          xcodebuild -version
+      - uses: ./.github/actions/setup-ios
 
       - name: Verify generated HealthKit schema and bindings
         working-directory: packages/react-native-healthkit
         run: bun run check:generated
 
-  # Builds the example app and runs the HealthKit contracts on every Xcode major we support:
-  # the latest stable Xcode 26 on the macos-26 image, and Xcode 27 on GitHub's xcode-27 image
-  # (one Xcode per image, updated in place as 27.x releases ship).
-  build-ios-xcode:
-    name: build-ios (Xcode ${{ matrix.xcode }})
+  # Builds the one example app twice, with Swift Package Manager and with CocoaPods. The app and
+  # all steps are shared; apps/example/scripts/build-ios.sh knows the difference.
+  # Nitro v1 needs Swift 6.4, so Xcode 27 is the only supported major.
+  build-ios-example:
+    name: build-ios (${{ matrix.name }})
     needs: changes
     if: needs.changes.outputs.healthkit_contracts == 'true'
-    runs-on: ${{ matrix.runner }}
+    runs-on: xcode-27
     timeout-minutes: 45
 
     strategy:
       fail-fast: false
       matrix:
         include:
-          ## Xcode 26.6 (Swift 6.2) - latest stable
-          - xcode: "26"
-            runner: macos-26
-            xcode_app: /Applications/Xcode_26.6.app
-            ios: "26.5"
+          - name: SwiftPM
+            manager: swiftpm
             contracts: true
-          ## Xcode 27 - the image ships exactly one, named after the release it carries, so it is
-          ## resolved by glob (see verify-generated). Build only for now: apps linked against the
-          ## iOS 27 SDK must adopt the UIScene life cycle or UIKit traps at launch, and the example
-          ## app's Expo SDK 54 does not (see https://github.com/expo/fyi/blob/main/ios-scene-lifecycle.md).
-          ## Flip `contracts` to true once the example app is on an Expo SDK with scene support.
-          - xcode: "27"
-            runner: xcode-27
-            xcode_app: /Applications/Xcode_27*.app
-            ios: "27.0"
+          ## Fails in `pod install` until Nitro v1 supports CocoaPods, see
+          ## https://github.com/margelo/nitro/pull/2054. Left red on purpose: these packages don't
+          ## work with CocoaPods before that. Build only, the contracts don't depend on the manager.
+          - name: CocoaPods
+            manager: cocoapods
             contracts: false
 
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: ".bun-version"
-
-      - name: Install dependencies
-        run: bun install --ignore-scripts --frozen-lockfile
-
-      - name: Select Xcode ${{ matrix.xcode }}
-        run: |
-          XCODE_APP="$(ls -d ${{ matrix.xcode_app }} 2>/dev/null | sort -V | tail -n 1)"
-          if [ -z "$XCODE_APP" ]; then
-            echo "No Xcode matching '${{ matrix.xcode_app }}' on this runner." >&2
-            exit 1
-          fi
-          sudo xcode-select -s "$XCODE_APP"
-          xcodebuild -version
+      - uses: ./.github/actions/setup-ios
 
       - name: Install simulator tooling
         if: matrix.contracts
         run: brew install wix/brew/applesimutils
 
-      # The device set differs per Xcode (Xcode 26 ships iPhone 17 Pro, Xcode 27 ships iPhone 18
-      # Pro), so pick the newest non-Max "iPhone N Pro" the runtime offers rather than a fixed name.
+      # Both the runtimes and the devices on the image change with Xcode releases, so pick the newest
+      # iOS 27 runtime that has a non-Max "iPhone N Pro", and the newest such device on it.
       - name: Select and boot simulator
         if: matrix.contracts
         run: |
-          DEVICE_LINE="$(
-            xcrun simctl list devices available 'iOS ${{ matrix.ios }}' |
-              grep -E '^[[:space:]]*iPhone [0-9]+ Pro \(' |
-              sort -V |
-              tail -n 1
+          DEVICE="$(
+            xcrun simctl list devices available -j | jq -r '
+              [ .devices | to_entries[]
+                | (.key | capture("iOS-(?<major>27)-(?<minor>[0-9]+)")) as $os
+                | .value[]
+                | (.name | capture("^iPhone (?<n>[0-9]+) Pro$")) as $model
+                | { order: [($os.minor | tonumber), ($model.n | tonumber)], udid,
+                    label: "\(.name), iOS \($os.major).\($os.minor)" } ]
+              | sort_by(.order) | last // empty | "\(.udid) \(.label)"'
           )"
-          SIMULATOR_ID="$(printf '%s\n' "$DEVICE_LINE" | sed -n 's/^[[:space:]]*iPhone [0-9]* Pro (\([0-9A-F-][0-9A-F-]*\)) (.*/\1/p')"
-          if [ -z "$SIMULATOR_ID" ]; then
-            echo "Unable to find an available iPhone Pro simulator with iOS ${{ matrix.ios }}." >&2
+          if [ -z "$DEVICE" ]; then
+            echo "Unable to find an available iPhone Pro simulator with iOS 27." >&2
             xcrun simctl list devices available >&2
             exit 1
           fi
-          echo "Using simulator: $DEVICE_LINE"
+          echo "Using simulator: $DEVICE"
+          SIMULATOR_ID="${DEVICE%% *}"
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
           # Kick off the boot now and let data migration run while we build.
           # The contract runner waits on `simctl bootstatus` before using it.
@@ -308,30 +275,8 @@ jobs:
       - run: bun run codegen
         working-directory: packages/health-records
 
-      - name: Expo Prebuild
-        working-directory: apps/example
-        run: bunx expo prebuild --platform ios
-
-      # Without a booted simulator (build-only legs) the generic simulator destination is enough.
-      - name: Build iOS project
-        working-directory: apps/example/ios
-        run: |
-          if [ -n "${SIMULATOR_ID:-}" ]; then
-            DESTINATION="id=$SIMULATOR_ID"
-          else
-            DESTINATION="generic/platform=iOS Simulator"
-          fi
-          xcodebuild \
-            -quiet \
-            -workspace RNHealthKit.xcworkspace \
-            -scheme RNHealthKit \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination "$DESTINATION" \
-            ONLY_ACTIVE_ARCH=YES \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            DEBUG_INFORMATION_FORMAT=dwarf \
-            build
+      - name: Build example app
+        run: bash apps/example/scripts/build-ios.sh ${{ matrix.manager }}
 
       - name: Run HealthKit contracts
         if: matrix.contracts
@@ -343,15 +288,15 @@ jobs:
         if: failure() && matrix.contracts
         uses: actions/upload-artifact@v4
         with:
-          name: healthkit-contract-diagnostics-xcode-${{ matrix.xcode }}
+          name: healthkit-contract-diagnostics-${{ matrix.manager }}
           path: ${{ runner.temp }}/healthkit-contract-diagnostics
           if-no-files-found: ignore
 
   # Branch protection requires a check named `build-ios`. The matrix legs above report as
-  # `build-ios (Xcode 26)` / `build-ios (Xcode 27)`, so this job carries the required name and
+  # `build-ios (SwiftPM)` / `build-ios (CocoaPods)`, so this job carries the required name and
   # fails if any leg failed. A skipped matrix (no native changes) passes, as build-ios did before.
   build-ios:
-    needs: [changes, build-ios-xcode]
+    needs: [changes, build-ios-example]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -360,7 +305,7 @@ jobs:
       - name: Check build-ios results
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
-          BUILD_RESULT: ${{ needs.build-ios-xcode.result }}
+          BUILD_RESULT: ${{ needs.build-ios-example.result }}
         run: |
           echo "changes: $CHANGES_RESULT, build-ios matrix: $BUILD_RESULT"
           if [ "$CHANGES_RESULT" != "success" ]; then

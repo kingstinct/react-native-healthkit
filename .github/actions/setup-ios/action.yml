@@ -1,0 +1,26 @@
+name: Set up iOS job
+description: Installs Bun and the dependencies, and selects the newest Xcode 27
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: ".bun-version"
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --ignore-scripts --frozen-lockfile
+
+    ## Resolved by glob rather than pinned: the xcode-27 image is updated in place and names each
+    ## app after its exact release, so a literal path rots. `sort -V` picks the newest.
+    - name: Select Xcode 27
+      shell: bash
+      run: |
+        XCODE_APP="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1)"
+        if [ -z "$XCODE_APP" ]; then
+          echo "No Xcode 27 on this runner. Nitro v1 needs Swift 6.4 and the generator the iOS 27 SDK." >&2
+          exit 1
+        fi
+        sudo xcode-select -s "$XCODE_APP"
+        xcodebuild -version
