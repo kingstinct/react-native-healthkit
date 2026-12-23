@@ -1,17 +1,13 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "react-native",
   "cxxNamespace": ["healthrecords"],
-  "ios": {
-    "iosModuleName": "ReactNativeHealthkitHealthRecords"
+  "apple": {
+    "moduleName": "ReactNativeHealthkitHealthRecords"
   },
   "android": {
-    "androidCxxLibName": "ReactNativeHealthkitHealthRecords",
-    "androidNamespace": ["healthrecords"]
-  },
-  "autolinking": {
-    "HealthRecordsModule": {
-      "swift": "HealthRecordsModule"
-    }
+    "namespace": ["healthrecords"],
+    "cxxLibName": "ReactNativeHealthkitHealthRecords"
   },
   "ignorePaths": ["**/node_modules"]
 }
