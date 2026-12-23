@@ -35,7 +35,7 @@ Add the config plugin. It adds the `com.apple.developer.healthkit` and backgroun
 }
 ```
 
-Then run `npx expo prebuild`.
+This needs Expo SDK 59 (in beta) with `"ios": { "useCocoaPods": false }` in the app config. Then run `npx expo prebuild --clean`.
 
 ### Bare React Native
 

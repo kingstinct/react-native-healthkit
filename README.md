@@ -30,13 +30,14 @@ This version is built on Nitro v1, which is still in prerelease:
 | | Minimum |
 | --- | --- |
 | React Native | 0.88, with the iOS app on Swift Package Manager (CocoaPods is not supported) |
+| Expo | SDK 59 (in beta), with `"useCocoaPods": false` |
 | iOS | 16.0 |
 | Xcode | 27 (Swift 6.4) |
 | `react-native-nitro-modules` and `nitro-core` | exactly `1.0.0-nightly.145.g8bde43445887` |
 
-Your app's iOS deployment target has to be at least 16.0. The React Native template still sets 15.1.
+Your app's iOS deployment target has to be at least 16.0. The React Native template still sets 15.1; Expo SDK 59 already sets 16.4.
 
-If you use an older React Native, CocoaPods or an Expo SDK without Swift Package Manager support, stay on version 16.
+If you use an older React Native, CocoaPods or an older Expo SDK, stay on version 16.
 
 [`@react-native-healthkit/core`](packages/core) holds the code shared with [`@react-native-healthkit/health-records`](packages/health-records): types, config plugin building blocks and the `ReactNativeHealthkitCore` Swift package. It is a regular dependency pinned to an exact version, so your package manager installs the matching copy for you and React Native links it for you.
 
@@ -44,10 +45,11 @@ If you use an older React Native, CocoaPods or an Expo SDK without Swift Package
 Usage with Expo is possible - just keep in mind it will not work in Expo Go and [you'll need to roll your own Dev Client](https://docs.expo.dev/development/getting-started/). 
 
 1. `yarn add @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887`
-2. Update your app.json with the config plugin:
+2. Update your app.json with the config plugin, and turn on Swift Package Manager. Expo SDK 59 only does that by itself for new projects.
 ```json
 {
   "expo": {
+    "ios": { "useCocoaPods": false },
     "plugins": ["@kingstinct/react-native-healthkit"]
   }
 }
@@ -66,7 +68,8 @@ this will give you defaults that make the app build without any further configur
   }
 }
 ```
-3. Build a new Dev Client
+3. If the project used CocoaPods before, run `npx expo prebuild --clean`. It regenerates the `ios` directory, so skip it if you edit that by hand.
+4. Build a new Dev Client
 
 ### Native or Expo Bare Workflow
 1. `yarn add @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 nitro-core@1.0.0-nightly.145.g8bde43445887`

@@ -12,6 +12,8 @@
 | Xcode: `requires minimum platform version 16.0 … but this target supports 15.1` | The app's deployment target | Raise it to 16.0, then run `npx react-native spm` |
 | SwiftPM can't find `../ReactNativeHealthkitCore` | The package was resolved outside an app | `Package.swift` only resolves under React Native's `build/generated/autolinking/libs`. Build it through an app |
 | Expo prebuild ignores plugin changes | `app.plugin.js` is gitignored build output | `bun run build:plugins` (root), then `expo prebuild --clean` |
+| Example app: `Unable to resolve module dependency: 'SwiftSyntax'` in `ExpoModulesMacrosCore` | `xcodebuild -sdk iphonesimulator` also applies to Expo's macros | Use `-destination` only, as `apps/example/scripts/build-ios.sh` does |
+| Example app: `The NitroModules pod failed to validate … spec is empty` | Nitro v1 has no CocoaPods support yet | Use SwiftPM; see [verify-and-release.md](verify-and-release.md) |
 | `app.plugin.js` missing on pack or publish | `prepack` guard | `bun run build:plugin` in the package |
 | Swift: a new HealthKit symbol is not found | SDK newer than the installed Xcode | Wrap it in `#if compiler(>=X)` plus `#available` |
 | `check:generated` diff in CI but not locally | Generated with an older SDK locally | Regenerate with the Xcode version CI uses for `verify-generated` (newest) |

@@ -15,31 +15,37 @@
 
 ## Native build (macOS only)
 
-**`apps/example` can't build these packages for now.** It is on Expo 54 (React Native 0.81, CocoaPods), and Nitro v1 needs React Native 0.88 on SwiftPM and Xcode 27. Until it is upgraded, build a bare app outside the repo with packed tarballs:
+`apps/example` is one app that builds with either dependency manager. It is on Expo SDK 59, which is in beta. `ios/` is generated and gitignored.
 
 ```sh
-npx @react-native-community/cli init HealthkitTest --version 0.89.1 --pm npm --skip-git-init
-# in packages/{core,react-native-healthkit,health-records}: bun run build && npm pack
-npm install <the three .tgz> react-native-nitro-modules@<version> nitro-core@<version>
-# set IPHONEOS_DEPLOYMENT_TARGET to 16.0, add the HealthKit entitlement and usage strings
-npx react-native spm add --deintegrate
-xcodebuild -project ios/HealthkitTest.xcodeproj -scheme HealthkitTest -configuration Debug \
-  -sdk iphonesimulator -destination 'platform=iOS Simulator,id=<SIMULATOR_UUID>' build
-```
-
-Build Release as well: Debug freezes Nitro's prototypes and checks more, Release strips dead code. The rest of this section applies again once the example app is upgraded.
-
-```sh
+xcrun simctl list devices available          # pick a simulator UUID
 cd apps/example
-bunx expo prebuild --platform ios   # (re)creates ios/ with RNHealthKit.xcworkspace; runs pod install
-xcrun simctl list devices available # pick a simulator UUID
-xcodebuild -workspace ios/RNHealthKit.xcworkspace -scheme RNHealthKit -configuration Debug \
-  -sdk iphonesimulator -destination 'platform=iOS Simulator,id=<SIMULATOR_UUID>' build
+SIMULATOR_ID=<UUID> bun run build-sim            # Swift Package Manager
+SIMULATOR_ID=<UUID> bun run build-sim:cocoapods  # CocoaPods
 ```
 
-- `bun run build-sim` in `apps/example` does the same with a generic simulator destination.
+Both run `scripts/build-ios.sh`, and so does CI. It regenerates `ios/` with `expo prebuild --clean` and builds. Without `SIMULATOR_ID` it builds for the generic simulator destination.
+
+- **The switch** is `IOS_DEPENDENCY_MANAGER=swiftpm|cocoapods`, read by `app.config.ts`, which sets `ios.useCocoaPods`. Everything else is in `app.json`. For `expo run:ios` or a manual `expo prebuild` the default is SwiftPM.
+- **CocoaPods fails for now** in `pod install` with "The `NitroModules` pod failed to validate … spec is empty". Nitro v1 gets CocoaPods support in [margelo/nitro#2054](https://github.com/margelo/nitro/pull/2054). After that our podspecs need:
+  - in the two Nitro packages: `require` Nitro's `cocoapods.rb`, call `Nitro::CocoaPods.configure_library(s, generated_directory: 'nitrogen/generated', swift_sources: ['ios'])` and depend on `ReactNativeHealthkitCore`;
+  - in core: the podspec it had before the Nitro v1 migration (see the file's `git log`), with iOS 16. It needs no Nitro;
+  - `use_nitro_modules!` and `nitro_post_install(installer)` in the app's Podfile. With Expo that takes a config plugin.
+
+  The example also needs `expo-modules-autolinking` 59.0.6 or later then. Before that, `pod install` fails with "Unable to find a specification named `expo-dev-menu/Main`" ([expo/expo#55774](https://github.com/expo/expo/issues/55774)).
+- With SwiftPM, open or build `ios/RNHealthKit.xcodeproj`; with CocoaPods the `.xcworkspace`. Don't pass `-sdk iphonesimulator`: it also applies to Expo's Swift macros, which are built for the Mac.
+- SwiftPM links the packages from `packages/`, so Swift edits only need an Xcode build. After adding or removing files, dependencies or running codegen, build with the script again.
+- To check a bare React Native app, create one outside the repo with packed tarballs. Our packages must be linked by `npx react-native spm` there:
+  ```sh
+  npx @react-native-community/cli init HealthkitTest --version 0.89.1 --pm npm --skip-git-init
+  # in packages/{core,react-native-healthkit,health-records}: bun run build && npm pack
+  npm install <the three .tgz> react-native-nitro-modules@<version> nitro-core@<version>
+  # set IPHONEOS_DEPLOYMENT_TARGET to 16.0, add the HealthKit entitlement and usage strings
+  npx react-native spm add --deintegrate
+  ```
+- Build Release too (`CONFIGURATION=Release`) when you change Nitro specs: Debug freezes Nitro's prototypes and checks more, Release strips dead code.
 - Use the simulator **UUID**, not its name: several simulators can share a name.
-- Build on the oldest **and** newest supported Xcode when you touch `#if compiler` / `#available` code. CI runs both (currently Xcode 26 and 27).
+- Xcode 27 is the only supported major: Nitro v1 needs Swift 6.4.
 - On Linux (cloud agents) you can't run xcodebuild, swiftlint or check:generated. Run the TS checks, then state clearly that the native build still needs verifying on macOS or in CI.
 
 ## Contract tests (end-to-end on a simulator)
@@ -47,12 +53,14 @@ xcodebuild -workspace ios/RNHealthKit.xcworkspace -scheme RNHealthKit -configura
 - `bun run test:contracts`, i.e. `apps/example/scripts/run-healthkit-contracts.sh [SIMULATOR_ID]`.
 - It needs a built example app on a booted simulator. It launches the app with the `contracts` route and waits for a JSON report.
 - Scenarios live in `apps/example/contracts/` (`scenarios.ts`, `healthRecordsScenario.ts`, `memoryBenchmark.ts`).
+- On an iOS 27.0 simulator every HealthKit call can hang, because the system's `dasd` deadlocks. The script restarts it once a minute while it waits. By hand: `xcrun simctl spawn <id> launchctl kickstart -k user/foreground/com.apple.dasd`.
 - Useful env vars: `SIMULATOR_ID`, `REPORT_TIMEOUT_SECONDS`, `CONTRACT_DIAGNOSTICS_DIR`.
 
 ## CI (`.github/workflows/test.yml`)
 
-- **Jobs:** `test`, `typecheck`, `lint`, `swiftlint`, `verify-generated` (newest Xcode runner) and `build-ios-xcode`.
-- **`build-ios-xcode`** runs a matrix of Xcode versions. Each leg does build:core, codegen, `expo prebuild`, xcodebuild, then contract tests where enabled.
+- **Jobs:** `test`, `typecheck`, `lint`, `swiftlint`, `verify-generated`, `build-ios-example` and `build-ios`. The iOS jobs share `.github/actions/setup-ios`, which selects the newest Xcode 27.
+- **`build-ios-example`** has two legs, SwiftPM and CocoaPods. Each does build:core, codegen and `scripts/build-ios.sh`. The SwiftPM leg also runs the contract tests. The CocoaPods leg stays red until Nitro supports it.
+- **`build-ios`** is the required check. It fails if either leg failed.
 - **Path filters** skip the heavy iOS jobs when no native or contract-relevant files changed.
 - **`package-preview.yml`** publishes pkg-pr-new previews of `./packages/*` for PRs.
 

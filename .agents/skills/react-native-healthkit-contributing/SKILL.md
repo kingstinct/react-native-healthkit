@@ -20,7 +20,8 @@ packages/react-native-healthkit   @kingstinct/react-native-healthkit: Nitro spec
                          Swift impls (ios/*.swift), JS wiring (src/wire, src/modules.ts, healthkit.ios.ts, healthkit.ts),
                          hooks, SDK-generated identifier types (src/generated, scripts/generate-healthkit*).
 packages/health-records  @react-native-healthkit/health-records: one spec (HealthRecordsModule), FHIR types.
-apps/example             Expo Router app (prebuild → ios/RNHealthKit.xcworkspace, scheme RNHealthKit),
+apps/example             Expo Router app on Expo SDK 59 (beta); prebuild → ios/RNHealthKit.xcodeproj, scheme
+                         RNHealthKit. scripts/build-ios.sh builds it with SwiftPM or CocoaPods,
                          plus contract tests (apps/example/contracts).
 ```
 

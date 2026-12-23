@@ -9,6 +9,7 @@ Migrate to Nitro v1 and Swift Package Manager.
 **New requirements**
 
 - React Native 0.88 or later, with the iOS app on Swift Package Manager (`npx react-native spm`). CocoaPods is not supported.
+- With Expo: SDK 59 (in beta), with `"ios": { "useCocoaPods": false }` in the app config. The config plugins work as before.
 - iOS 16 or later.
 - Xcode 27 (Swift 6.4).
 - Exactly `1.0.0-nightly.145.g8bde43445887` of `react-native-nitro-modules` and of the new peer dependency `nitro-core`. `@react-native-healthkit/core` no longer has to be listed in your own `package.json`.

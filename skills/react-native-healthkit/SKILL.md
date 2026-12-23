@@ -37,7 +37,7 @@ npm install @kingstinct/react-native-healthkit react-native-nitro-modules@1.0.0-
 }]] } }
 ```
 
-Then `npx expo prebuild` and build a dev client. This version needs React Native 0.88+ **on Swift Package Manager**, iOS 16 and Xcode 27; with CocoaPods or an older React Native, use version 16. Bare RN, plugin options and entitlements are covered in [references/setup.md](references/setup.md).
+Then `npx expo prebuild` and build a dev client. This version needs Expo SDK 59 with `"ios": { "useCocoaPods": false }` (or bare React Native 0.88+ **on Swift Package Manager**), iOS 16 and Xcode 27; with CocoaPods or an older version, use version 16. Bare RN, plugin options and entitlements are covered in [references/setup.md](references/setup.md).
 
 ## Minimal usage
 
