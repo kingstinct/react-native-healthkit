@@ -1,5 +1,10 @@
 # @react-native-healthkit/health-records
 
+## 16.3.0
+### Patch Changes
+
+  - @react-native-healthkit/core@16.3.0
+
 ## 16.2.0
 ### Patch Changes
 

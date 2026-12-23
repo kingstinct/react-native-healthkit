@@ -1,5 +1,14 @@
 # @kingstinct/react-native-healthkit
 
+## 16.3.0
+### Minor Changes
+
+- e497ef2: Add the `HKQuantityTypeIdentifierHipCircumference` quantity type (new in the iOS 27.3 SDK).
+
+### Patch Changes
+
+  - @react-native-healthkit/core@16.3.0
+
 ## 16.2.0
 ### Minor Changes
 
