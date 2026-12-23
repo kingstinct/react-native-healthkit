@@ -169,6 +169,16 @@ export const getWheelchairUse = UnavailableFnFromModule(
   WheelchairUse.notSet,
 )
 
+export const queryCompactSamples: import('./types').CompactQuery = async () => {
+  warnIfUnavailable()
+  return []
+}
+export const queryCompactSamplesWithAnchor: import('./types').CompactAnchorQuery =
+  async () => {
+    warnIfUnavailable()
+    return { samples: [], deletedSamples: [], newAnchor: '' }
+  }
+
 // QuantityTypeModule functions
 export function queryQuantitySamples<T extends QuantityTypeIdentifier>(
   _identifier: T,
@@ -556,6 +566,8 @@ const HealthkitModule = {
   isHealthDataAvailable,
   isHealthDataAvailableAsync,
   queryCategorySamples,
+  queryCompactSamples,
+  queryCompactSamplesWithAnchor,
   queryCategorySamplesWithAnchor,
   queryCorrelationSamples,
   queryHeartbeatSeriesSamples,

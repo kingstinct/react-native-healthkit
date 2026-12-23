@@ -3,6 +3,8 @@ import {
   CategoryValueMenstrualFlow,
   deleteObjects,
   queryCategorySamples,
+  queryCompactSamples,
+  queryCompactSamplesWithAnchor,
   queryQuantitySamples,
   queryWorkoutSamples,
   saveCategorySample,
@@ -94,6 +96,28 @@ const quantityScenario: ContractScenario = {
         throw new Error('queryQuantitySamples returned no matching sample')
       }
 
+      const [compact] = await queryCompactSamples(
+        'HKQuantityTypeIdentifierBloodGlucose',
+        {
+          limit: 1,
+          unit: 'mg/dL',
+          filter: { uuids: [saved.uuid] },
+          fields: { source: true },
+        },
+      )
+      if (
+        !compact ||
+        compact.uuid !== saved.uuid ||
+        compact.value !== roundTripped.quantity ||
+        compact.startDate.getTime() !== roundTripped.startDate.getTime() ||
+        compact.source?.bundleIdentifier !==
+          roundTripped.sourceRevision.source.bundleIdentifier ||
+        compact.device !== undefined ||
+        compact.metadata !== undefined
+      ) {
+        throw new Error('Unexpected compact quantity projection')
+      }
+
       assertQuantitySampleContract(
         'HKQuantityTypeIdentifierBloodGlucose',
         roundTripped,
@@ -167,6 +191,31 @@ const categoryScenario: ContractScenario = {
         'HKCategoryTypeIdentifierMenstrualFlow',
         roundTripped,
       )
+
+      const options = {
+        limit: 1,
+        filter: { uuids: [saved.uuid] },
+        fields: { metadata: true },
+      }
+      const id = 'HKCategoryTypeIdentifierMenstrualFlow'
+      const page = await queryCompactSamplesWithAnchor(id, options)
+      const row = page.samples[0]
+      if (
+        !page.newAnchor ||
+        !row ||
+        row.value !== roundTripped.value ||
+        row.metadata?.HKMenstrualCycleStart !==
+          roundTripped.metadata.HKMenstrualCycleStart ||
+        row.source !== undefined
+      ) {
+        throw new Error('Unexpected compact category projection')
+      }
+      const next = await queryCompactSamplesWithAnchor(id, {
+        ...options,
+        anchor: page.newAnchor,
+      })
+      if (next.samples.length)
+        throw new Error('Compact anchor replayed a sample')
 
       if (roundTripped.metadata.HKMenstrualCycleStart !== true) {
         throw new Error('Expected HKMenstrualCycleStart to survive round-trip')

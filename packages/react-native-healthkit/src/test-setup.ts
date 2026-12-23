@@ -1,6 +1,8 @@
 import { jest, mock } from 'bun:test'
 
 const mockModule = {
+  queryCompactSamples: jest.fn(),
+  queryCompactSamplesWithAnchor: jest.fn(),
   queryWorkoutSamplesWithAnchor: jest.fn(),
   isHealthDataAvailable: jest.fn(),
   isHealthDataAvailableAsync: jest.fn(),
