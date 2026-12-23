@@ -60,6 +60,7 @@ jobs:
               - 'packages/core/src/**'
               - 'packages/core/ios/**'
               - 'packages/core/*.podspec'
+              - 'packages/*/Package.swift'
               - 'packages/core/react-native.config.js'
               - 'packages/core/package.json'
               - 'packages/core/tsconfig*.json'
@@ -92,6 +93,7 @@ jobs:
             swift_native:
               - 'packages/core/ios/**'
               - 'packages/core/*.podspec'
+              - 'packages/*/Package.swift'
               - 'packages/react-native-healthkit/ios/**'
               - 'packages/react-native-healthkit/cpp/**'
               - 'packages/react-native-healthkit/*.podspec'
