@@ -4,7 +4,6 @@
 import Foundation
 import HealthKit
 
-#if os(iOS)
 enum Identifiers {
     static let workout = "HKWorkoutTypeIdentifier"
     static let workoutRoute = "HKWorkoutRouteTypeIdentifier"
@@ -86,6 +85,31 @@ enum Identifiers {
         return type.identifier
     }
 
+    /// The `identifier` an authorization status is asked for: HealthKit raises
+    /// for a correlation type, so that is a TypeError naming its components.
+    static func statusIdentifier(_ args: [String: Any]) throws -> String {
+        let id = try Convert.string(args, "identifier")
+        guard !id.hasPrefix("HKCorrelationTypeIdentifier") else {
+            throw Failure.type("`identifier` \(id) is a correlation type: ask for the types it holds")
+        }
+        return id
+    }
+
+    /// `ids` with each correlation type as the types it holds: HealthKit
+    /// raises for a correlation type in an authorization request.
+    static func authorizable(_ ids: [String]) -> [String] {
+        ids.flatMap { id -> [String] in
+            switch id {
+            case "HKCorrelationTypeIdentifierBloodPressure":
+                return ["HKQuantityTypeIdentifierBloodPressureSystolic", "HKQuantityTypeIdentifierBloodPressureDiastolic"]
+            case "HKCorrelationTypeIdentifierFood":
+                return Tables.canonicalUnits.keys.filter { $0.hasPrefix("HKQuantityTypeIdentifierDietary") }.sorted()
+            default:
+                return [id]
+            }
+        }
+    }
+
     /// The object types `ids` names; a type this OS lacks fails.
     static func objectTypes(_ ids: [String]) throws -> Set<HKObjectType> {
         Set(try ids.map { id in
@@ -102,4 +126,3 @@ enum Identifiers {
         })
     }
 }
-#endif

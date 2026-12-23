@@ -1,29 +1,48 @@
 // The package's conformance fixture: its names read and sent as an app
 // would, each answer shown by testId for test/drive.mjs.
-use isHealthDataAvailable, requestAuthorization, queryQuantitySamples, queryStatisticsForQuantity, queryCategorySamples, queryWorkoutSamples, getBiologicalSex, saveQuantitySample, QuantitySample, QueryStatisticsResponse, CategorySample, WorkoutSample from "@kingstinct/exact-healthkit"
+use isHealthDataAvailable, getRequestStatusForAuthorization, requestAuthorization, queryQuantitySamples, queryStatisticsForQuantity, queryCategorySamples, queryWorkoutSamples, getBiologicalSex, saveQuantitySample, QuantitySample, QueryStatisticsResponse, CategorySample, WorkoutSample from "@kingstinct/exact-healthkit"
 
 shape Line
   text: string
 
+// What the fixture asks for: what its reads read and its saves save.
+fn toRead(): string[] = ["HKQuantityTypeIdentifierStepCount", "HKQuantityTypeIdentifierHeartRate", "HKQuantityTypeIdentifierFlightsClimbed", "HKQuantityTypeIdentifierActiveEnergyBurned", "HKQuantityTypeIdentifierBloodPressureSystolic", "HKQuantityTypeIdentifierBloodPressureDiastolic", "HKCorrelationTypeIdentifierBloodPressure", "HKCategoryTypeIdentifierSleepAnalysis", "HKCategoryTypeIdentifierMindfulSession", "HKWorkoutTypeIdentifier", "HKWorkoutRouteTypeIdentifier", "HKCharacteristicTypeIdentifierBiologicalSex"]
+fn toShare(): string[] = ["HKQuantityTypeIdentifierStepCount", "HKQuantityTypeIdentifierActiveEnergyBurned", "HKQuantityTypeIdentifierDistanceWalkingRunning", "HKQuantityTypeIdentifierBloodPressureSystolic", "HKQuantityTypeIdentifierBloodPressureDiastolic", "HKCorrelationTypeIdentifierBloodPressure", "HKCategoryTypeIdentifierMindfulSession", "HKWorkoutTypeIdentifier"]
+fn line(l: option<Line>): string = match l { case some(x) => x.text, case none => "" }
+
 component Fixture
   resource available = isHealthDataAvailable() as shape bool else empty()
+  // HKAuthorizationRequestStatus: 1 shouldRequest, 2 unnecessary.
+  resource requestStatus = getRequestStatusForAuthorization(toRead=toRead(), toShare=toShare()) as shape number else empty()
   resource steps = queryQuantitySamples(identifier="HKQuantityTypeIdentifierStepCount", limit=0, ascending=true) as shape QuantitySample[] else empty()
   resource total = queryStatisticsForQuantity(identifier="HKQuantityTypeIdentifierStepCount", statistics=["cumulativeSum"], unit="count") as shape QueryStatisticsResponse else empty()
   resource sleep = queryCategorySamples(identifier="HKCategoryTypeIdentifierSleepAnalysis", limit=10) as shape CategorySample[] else empty()
   resource workouts = queryWorkoutSamples(limit=10, ascending=true) as shape WorkoutSample[] else empty()
   resource sex = getBiologicalSex() as shape number else empty()
-  // Data code's reads: heart rate in count/min with a daily collection, and a filtered read.
+  // Data code's reads: heart rate in count/min with a daily collection,
+  // filters, sources and the errors bad arguments fail with.
   resource heart = heart() as shape Line
   resource filtered = filtered() as shape Line
+  resource filters = filters() as shape Line
+  resource bySource = bySource() as shape Line
+  resource errors = errors() as shape Line
   mutation asked as shape bool
   mutation saved as shape QuantitySample
+  // Data code's sends: anchored paging around a delete, and the other saves read back.
+  mutation paged as shape Line
+  mutation savedMore as shape Line
   action ask
-    send asked = requestAuthorization(toRead=["HKQuantityTypeIdentifierStepCount", "HKQuantityTypeIdentifierHeartRate", "HKCategoryTypeIdentifierSleepAnalysis", "HKWorkoutTypeIdentifier", "HKCharacteristicTypeIdentifierBiologicalSex"], toShare=["HKQuantityTypeIdentifierStepCount"])
+    send asked = requestAuthorization(toRead=toRead(), toShare=toShare())
   action save
     send saved = saveQuantitySample(identifier="HKQuantityTypeIdentifierStepCount", unit="count", value=1000, startDate=1791820800000, endDate=1791821400000)
+  action page
+    send paged = paging()
+  action saveMore
+    send savedMore = saveOthers()
   view
     column gap=8 padding=16
       text `${available}` testId="available"
+      text `${requestStatus}` testId="request-status"
       text `${steps.length}` testId="step-samples"
       text `${sum(steps.map(s => s.quantity))}` testId="step-sum"
       match total.sumQuantity
@@ -36,6 +55,11 @@ component Fixture
       text `${sex}` testId="sex"
       text heart.text testId="heart"
       text filtered.text testId="filtered"
+      text filters.text testId="filters"
+      text bySource.text testId="by-source"
+      text errors.text testId="errors"
+      text line(paged) testId="paged"
+      text line(savedMore) testId="saved-more"
       match failure(steps)
         case some(f)
           text f.code testId="steps-error"
@@ -45,3 +69,7 @@ component Fixture
         text "Allow"
       button press=save testId="save"
         text "Save 1,000 steps"
+      button press=page testId="page"
+        text "Page and delete"
+      button press=saveMore testId="save-more"
+        text "Save the others"

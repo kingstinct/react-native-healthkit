@@ -5,7 +5,6 @@ import CoreLocation
 import Foundation
 import HealthKit
 
-#if os(iOS)
 /// A call's failure, replied as `{"error", "message"}`.
 struct Failure: Error {
     let code: String
@@ -92,15 +91,56 @@ enum Convert {
         args[key] as? [String: Any]
     }
 
-    /// `limit`: 0 or less reads every sample, as react-native-healthkit's does.
-    static func limit(_ args: [String: Any]) -> Int {
-        let n = Int(optionalNumber(args, "limit") ?? 0)
-        return n > 0 ? n : HKObjectQueryNoLimit
+    /// `n` as an integer, or a TypeError naming `key`.
+    static func int(_ n: Double, _ key: String) throws -> Int {
+        guard let i = Int(exactly: n) else { throw Failure.type("`\(key)` \(n) is not an integer") }
+        return i
+    }
+
+    static func int(_ args: [String: Any], _ key: String) throws -> Int { try int(try number(args, key), key) }
+
+    static func uint(_ n: Double, _ key: String) throws -> UInt {
+        guard let i = UInt(exactly: n) else { throw Failure.type("`\(key)` \(n) is not a non-negative integer") }
+        return i
+    }
+
+    /// `limit`: 0 or less reads every sample, as react-native-healthkit's does; nil for no limit.
+    static func limit(_ args: [String: Any]) throws -> Int? {
+        let n = try int(optionalNumber(args, "limit") ?? 0, "limit")
+        return n > 0 ? n : nil
     }
 
     static func unit(_ text: String) throws -> HKUnit {
         guard let unit = Units.parse(text) else { throw Failure.type("`\(text)` is not a unit HealthKit reads") }
         return unit
+    }
+
+    /// The unit `args[key]` names, checked against `type`; nil when it names none.
+    static func unit(_ args: [String: Any], _ key: String = "unit", for type: HKQuantityType) throws -> HKUnit? {
+        guard let text = optionalString(args, key) else { return nil }
+        let unit = try unit(text)
+        guard type.is(compatibleWith: unit) else { throw Failure.type("\(text) is no unit of \(type.identifier)") }
+        return unit
+    }
+
+    /// `intervalComponents` as DateComponents: whole numbers, at least one
+    /// of them positive, since HealthKit raises for an empty interval.
+    static func interval(_ args: [String: Any]) throws -> DateComponents {
+        let i = record(args, "intervalComponents") ?? [:]
+        var c = DateComponents()
+        let fields: [(String, WritableKeyPath<DateComponents, Int?>)] = [
+            ("minute", \.minute), ("hour", \.hour), ("day", \.day), ("month", \.month), ("year", \.year),
+        ]
+        for (key, path) in fields {
+            guard let n = optionalNumber(i, key) else { continue }
+            let v = try int(n, key)
+            guard v >= 0 else { throw Failure.type("`intervalComponents.\(key)` is negative") }
+            if v > 0 { c[keyPath: path] = v }
+        }
+        guard fields.contains(where: { c[keyPath: $0.1] != nil }) else {
+            throw Failure.type("`intervalComponents` names no positive interval")
+        }
+        return c
     }
 
     // MARK: metadata
@@ -204,10 +244,11 @@ enum Convert {
         ]
     }
 
-    /// The fields every sample answers with.
-    static func base(_ s: HKSample) -> [String: Any] {
+    /// The fields every sample answers with. `revision` stands in for the
+    /// source revision of a sample HealthKit has not stored (the agent's).
+    static func base(_ s: HKSample, revision: [String: Any]? = nil) -> [String: Any] {
         [
-            "uuid": s.uuid.uuidString, "sourceRevision": sourceRevision(s.sourceRevision), "device": device(s.device),
+            "uuid": s.uuid.uuidString, "sourceRevision": revision ?? sourceRevision(s.sourceRevision), "device": device(s.device),
             "metadata": metadata(s.metadata), "sampleType": sampleType(s.sampleType), "startDate": ms(s.startDate),
             "endDate": ms(s.endDate), "hasUndeterminedDuration": s.hasUndeterminedDuration,
         ]
@@ -217,18 +258,29 @@ enum Convert {
         ["uuid": d.uuid.uuidString, "metadata": metadata(d.metadata)]
     }
 
-    static func quantitySample(_ s: HKQuantitySample, _ unit: HKUnit) -> [String: Any] {
-        var out = base(s)
+    static func quantitySample(_ s: HKQuantitySample, _ unit: HKUnit, revision: [String: Any]? = nil) -> [String: Any] {
+        var out = base(s, revision: revision)
         out["quantityType"] = s.quantityType.identifier
         out["quantity"] = s.quantity.doubleValue(for: unit)
         out["unit"] = unit.unitString
         return out
     }
 
-    static func categorySample(_ s: HKCategorySample) -> [String: Any] {
-        var out = base(s)
+    static func categorySample(_ s: HKCategorySample, revision: [String: Any]? = nil) -> [String: Any] {
+        var out = base(s, revision: revision)
         out["categoryType"] = s.categoryType.identifier
         out["value"] = Double(s.value)
+        return out
+    }
+
+    /// A correlation, each quantity in its type's unit of `units` (count where it has none).
+    static func correlation(_ c: HKCorrelation, _ units: [HKQuantityType: HKUnit], revision: [String: Any]? = nil) -> [String: Any] {
+        var out = base(c, revision: revision)
+        out["correlationType"] = c.correlationType.identifier
+        out["quantitySamples"] = c.objects.compactMap { $0 as? HKQuantitySample }.sorted { $0.uuid.uuidString < $1.uuid.uuidString }
+            .map { quantitySample($0, units[$0.quantityType] ?? .count(), revision: revision) }
+        out["categorySamples"] = c.objects.compactMap { $0 as? HKCategorySample }.sorted { $0.uuid.uuidString < $1.uuid.uuidString }
+            .map { categorySample($0, revision: revision) }
         return out
     }
 
@@ -268,16 +320,8 @@ enum Convert {
         var out = base(w)
         out["workoutActivityType"] = Double(w.workoutActivityType.rawValue)
         out["duration"] = ["unit": "s", "quantity": w.duration]
-        let distanceType: HKQuantityTypeIdentifier
-        switch w.workoutActivityType {
-        case .cycling: distanceType = .distanceCycling
-        case .swimming: distanceType = .distanceSwimming
-        case .wheelchairRunPace, .wheelchairWalkPace: distanceType = .distanceWheelchair
-        case .downhillSkiing, .snowboarding, .crossCountrySkiing: distanceType = .distanceDownhillSnowSports
-        default: distanceType = .distanceWalkingRunning
-        }
         let energy = w.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
-        let distance = w.statistics(for: HKQuantityType(distanceType))?.sumQuantity()
+        let distance = w.statistics(for: HKQuantityType(distanceType(w.workoutActivityType)))?.sumQuantity()
         let strokes = w.statistics(for: HKQuantityType(.swimmingStrokeCount))?.sumQuantity()
         let flights = w.statistics(for: HKQuantityType(.flightsClimbed))?.sumQuantity()
         out["totalEnergyBurned"] = quantity(energy ?? w.totalEnergyBurned, .kilocalorie())
@@ -298,6 +342,17 @@ enum Convert {
             ]
         }
         return out
+    }
+
+    /// The distance type an activity's distance is counted in.
+    static func distanceType(_ activity: HKWorkoutActivityType) -> HKQuantityTypeIdentifier {
+        switch activity {
+        case .cycling: return .distanceCycling
+        case .swimming: return .distanceSwimming
+        case .wheelchairRunPace, .wheelchairWalkPace: return .distanceWheelchair
+        case .downhillSkiing, .snowboarding, .crossCountrySkiing: return .distanceDownhillSnowSports
+        default: return .distanceWalkingRunning
+        }
     }
 
     static func location(_ l: CLLocation, previous: CLLocation?) -> [String: Any] {
@@ -382,8 +437,8 @@ enum Convert {
     }
 
     @available(iOS 18.0, *)
-    static func stateOfMind(_ s: HKStateOfMind) -> [String: Any] {
-        var out = base(s)
+    static func stateOfMind(_ s: HKStateOfMind, revision: [String: Any]? = nil) -> [String: Any] {
+        var out = base(s, revision: revision)
         out["valence"] = s.valence
         out["kind"] = Double(s.kind.rawValue)
         out["valenceClassification"] = Double(s.valenceClassification.rawValue)
@@ -405,4 +460,3 @@ enum Convert {
         return object
     }
 }
-#endif

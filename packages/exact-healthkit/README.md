@@ -81,15 +81,21 @@ const days = await queryStatisticsCollectionForQuantity({
 | sync and `…Async` pairs | one name; every name answers asynchronously |
 | `save…` answering `T \| undefined` | answers `T`, or fails |
 
-A shape's fields are all written, even when they are options: data code passes
-`null` for one it leaves out (`{ ...filter, date: null }`), and Contract writes
-every field of a record it builds.
+A call's options that are `option<…>` may be left out, from Contract and from
+data code alike (`queryQuantitySamples({ identifier, limit: 5 })`); data code
+leaves one out rather than passing `null`, which its types refuse. A shape's
+fields are all written, even when they are options: data code passes `null`
+for one it leaves out (`{ ...filter, date: null }`), and Contract writes every
+field of a record it builds (`none` for one it leaves out).
 
 ### Permissions
 
 Each HealthKit type is its own permission: `healthkit.read.<identifier>` and
 `healthkit.share.<identifier>`. `requestAuthorization(toShare=, toRead=)` asks
-for every one it names in one sheet. A read of a type the app never asked for
+for every one it names in one sheet. HealthKit takes no correlation type in a
+request, so one is asked as the types it holds:
+`HKCorrelationTypeIdentifierBloodPressure` as systolic and diastolic blood
+pressure, `HKCorrelationTypeIdentifierFood` as the dietary types. A read of a type the app never asked for
 fails with `NotAllowedError` naming `requestAuthorization`. As with HealthKit
 itself, a read the person denied is not an error: it answers only the samples
 this app wrote.
@@ -111,6 +117,12 @@ platform but iOS), `NotReadableError` (the store is locked while the device is),
 HealthKit raises an Objective-C exception, which Swift cannot catch, for a unit
 string it cannot parse or a request to write a read-only type. This package
 checks both before HealthKit sees them and fails with `TypeError` instead.
+Likewise a filter's `operatorType` and a workout `duration`'s
+`predicateOperator` take only the comparisons HealthKit's predicates take
+(`NSComparisonPredicate.Operator`: less than, less than or equal, greater than,
+greater than or equal, equal, not equal); any other is a `TypeError`.
+`authorizationStatusFor` refuses a correlation type with `TypeError`, as
+HealthKit would raise: ask for the types it holds.
 
 ## Under the agent
 
@@ -124,8 +136,17 @@ same format:
 bun exact.mjs agent ios 'prefer extension exact-healthkit.store="{\"quantities\": []}"' tree
 ```
 
-The store holds quantity, category and workout samples and the
-characteristics; other reads answer empty.
+Its `now` word, as `@exact/health`'s, is the store's present: a local date-time
+(`2026-10-14T12:00`) in the drive's time zone (`EXACT_AGENT_TIME_ZONE`, UTC
+unless the drive names one). No sample that starts at or after it is seen, and
+statistics stop there.
+
+The store holds quantity, category, correlation, workout and state of mind
+samples and the characteristics; other reads answer empty.
+
+`now` and the time zone set what a drive sees as today: statistics buckets
+are calendar intervals in `EXACT_AGENT_TIME_ZONE`, as HealthKit's are in the
+device's zone.
 
 ## Development
 
@@ -135,9 +156,16 @@ by `scripts/tables.mjs` from react-native-healthkit's HealthKit schema. Edit
 those and run `bun run manifest` and `bun run tables`; `bun run check` fails
 when either is stale.
 
-`test/drive.mjs` builds a conformance app (`test/fixture`) and drives it on an
-iOS simulator under the agent:
+A release keeps `exact.json`'s version with `package.json`'s: the release
+workflow's `changeset version` is the root `changeset-version` script, which
+runs the manifest after it, and `prepublishOnly` refuses a stale one.
+
+`test/drive.mjs` makes a conformance app (`test/fixture`) with `exact new`,
+installs this package into it as `bun pm pack` packs it, and drives it on an
+iOS simulator under the agent (the first drive builds it). `EXACT` names the
+Exact checkout, as an app's `exact.mjs` reads it; the app is removed afterwards
+unless `--keep`:
 
 ```sh
-EXACT_DIR=/path/to/exact bun test/drive.mjs --dir /somewhere/with/space
+EXACT=/path/to/exact bun test/drive.mjs --sim <udid> --dir /somewhere/with/space
 ```

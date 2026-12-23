@@ -3,69 +3,27 @@
 // app.test.contract covers what shows before; a test file cannot answer the
 // permission ticket, so these are agent drives.
 //
-// usage: bun test/drive.mjs [--sim <udid>]   (from apps/exact-example)
-import { spawnSync } from 'node:child_process'
+// usage: bun test/drive.mjs [--sim <udid>]   (from apps/exact-example; EXACT names
+// another Exact checkout, as for exact.mjs)
 import { resolve } from 'node:path'
+import {
+  checker,
+  drive as launch,
+  options,
+  shown,
+  texts,
+} from '../../../packages/exact-healthkit/test/drive-lib.mjs'
 
 const app = resolve(import.meta.dir, '..')
-const args = process.argv.slice(2)
-const sim = args.includes('--sim')
-  ? ['--sim', args[args.indexOf('--sim') + 1]]
-  : []
-
-let failed = 0
-const check = (what, ok, detail) => {
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : `: ${detail}`}`)
-  if (!ok) failed++
-}
+const { sim } = options()
+const { check, failed } = checker()
 
 /** One launch at `epoch` in UTC: each tree's texts by testId, and each visible text in order. */
-function drive(epoch, ops) {
-  const r = spawnSync(
-    'bun',
-    [
-      'exact.mjs',
-      'agent',
-      'ios',
-      '--json',
-      ...sim,
-      '--storage',
-      `drive-${Date.now()}`,
-      '--reset-storage',
-      '--epoch',
-      epoch,
-      '--time-zone',
-      'UTC',
-      ...ops,
-    ],
-    { cwd: app, encoding: 'utf8', maxBuffer: 1 << 26 },
-  )
-  const trees = (r.stdout ?? '')
-    .split('\n')
-    .filter((l) => l.startsWith('{'))
-    .map((l) => JSON.parse(l))
-    .filter((t) => t?.nodes)
-  if (!trees.length) console.log(r.stdout?.slice(-3000), r.stderr?.slice(-3000))
-  return trees.map((tree) => {
-    const byId = new Map(tree.nodes.map((n) => [n.id, n]))
-    const text = (n) =>
-      n
-        ? (n.props?.text ??
-          (n.children ?? []).map((c) => text(byId.get(c))).join(''))
-        : ''
-    const shown = tree.nodes
-      .filter((n) => typeof n.props?.text === 'string' && !n.hidden)
-      .map((n) => n.props.text)
-    return {
-      ids: Object.fromEntries(
-        tree.nodes
-          .filter((n) => n.props?.testId)
-          .map((n) => [n.props.testId, text(n)]),
-      ),
-      shown,
-    }
-  })
-}
+const drive = (epoch, ops) =>
+  launch(app, { sim, epoch, timeZone: 'UTC' }, ops).map((tree) => ({
+    ids: texts(tree),
+    shown: shown(tree),
+  }))
 
 const allow = [
   'clock settle',
@@ -152,5 +110,5 @@ const allow = [
   )
 }
 
-console.log(failed ? `${failed} failed` : 'all passed')
-process.exit(failed ? 1 : 0)
+console.log(failed() ? `${failed()} failed` : 'all passed')
+process.exit(failed() ? 1 : 0)

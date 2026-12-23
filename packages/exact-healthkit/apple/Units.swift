@@ -6,7 +6,6 @@
 import Foundation
 import HealthKit
 
-#if os(iOS)
 enum Units {
     /// Every atom HealthKit writes in a unit string.
     static let atoms: Set<String> = {
@@ -14,12 +13,11 @@ enum Units {
         let prefixes: [HKMetricPrefix] = [
             .none, .pico, .nano, .micro, .milli, .centi, .deci, .deca, .hecto, .kilo, .mega, .giga, .tera,
         ]
-        var prefixed: [(HKMetricPrefix) -> HKUnit] = [
+        let prefixed: [(HKMetricPrefix) -> HKUnit] = [
             HKUnit.gramUnit(with:), HKUnit.meterUnit(with:), HKUnit.literUnit(with:), HKUnit.pascalUnit(with:),
             HKUnit.secondUnit(with:), HKUnit.jouleUnit(with:), HKUnit.siemenUnit(with:), HKUnit.voltUnit(with:),
-            HKUnit.hertzUnit(with:), HKUnit.wattUnit(with:),
+            HKUnit.hertzUnit(with:), HKUnit.wattUnit(with:), HKUnit.luxUnit(with:),
         ]
-        if #available(iOS 17.0, *) { prefixed.append(HKUnit.luxUnit(with:)) }
         for make in prefixed {
             for p in prefixes { out.insert(make(p).unitString) }
         }
@@ -125,13 +123,11 @@ enum Units {
             .percent(), .second(), .kilocalorie(), .count(), HKUnit(from: "count/min"), HKUnit(from: "count/s"),
             .meter(), .degreeCelsius(), .atmosphere(), .gram(), .liter(), .volt(), .hertz(),
             .decibelAWeightedSoundPressureLevel(), speed, met, vo2Max, .internationalUnit(), .decibelHearingLevel(),
-            .watt(), .degreeAngle(),
+            .watt(), .degreeAngle(), .lux(),
         ]
-        if #available(iOS 17.0, *) { candidates.append(.lux()) }
         #if compiler(>=6)
         if #available(iOS 18.0, *) { candidates.append(.appleEffortScore()) }
         #endif
         return candidates.first { q.is(compatibleWith: $0) }
     }
 }
-#endif

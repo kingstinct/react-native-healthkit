@@ -43,6 +43,7 @@ jobs:
     outputs:
       healthkit_contracts: ${{ steps.filter.outputs.healthkit_contracts }}
       swift_native: ${{ steps.filter.outputs.swift_native }}
+      exact_healthkit: ${{ steps.filter.outputs.exact_healthkit }}
     permissions:
       pull-requests: read
 
@@ -97,7 +98,14 @@ jobs:
               - 'packages/react-native-healthkit/*.podspec'
               - 'packages/health-records/ios/**'
               - 'packages/health-records/*.podspec'
+              - 'packages/exact-healthkit/apple/**'
               - 'apps/example/ios/**'
+              - '.github/workflows/test.yml'
+            # exact-healthkit's generated exact.json and apple/Tables.swift,
+            # the latter read from react-native-healthkit's schema.
+            exact_healthkit:
+              - 'packages/exact-healthkit/**'
+              - 'packages/react-native-healthkit/src/generated/**'
               - '.github/workflows/test.yml'
 
   test:
@@ -184,7 +192,7 @@ jobs:
   # No simulator and no build here, so it costs a few minutes rather than the full build's time.
   verify-generated:
     needs: changes
-    if: needs.changes.outputs.healthkit_contracts == 'true'
+    if: needs.changes.outputs.healthkit_contracts == 'true' || needs.changes.outputs.exact_healthkit == 'true'
     runs-on: xcode-27
     timeout-minutes: 20
 
@@ -214,6 +222,13 @@ jobs:
       - name: Verify generated HealthKit schema and bindings
         working-directory: packages/react-native-healthkit
         run: bun run check:generated
+
+      # After check:generated, so a schema change it would make has failed
+      # already: this checks exact.json and apple/Tables.swift against the
+      # committed schema.
+      - name: Verify exact-healthkit's generated files
+        working-directory: packages/exact-healthkit
+        run: bun run check
 
   # Builds the example app and runs the HealthKit contracts on every Xcode major we support:
   # the latest stable Xcode 26 on the macos-26 image, and Xcode 27 on GitHub's xcode-27 image

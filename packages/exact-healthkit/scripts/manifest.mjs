@@ -401,25 +401,22 @@ const permissions = [
 // Every name runs on iOS alone, in the foreground, at the app's request.
 const common = { origin: 'app', foreground: true, substitute: unsupported }
 
-// A live read: asked again whenever HealthKit says the type changed.
-const read = (name, options, answers, permissionBy) => ({
-  source: name,
-  live: true,
-  ...common,
-  person: true,
-  permission: false,
-  ...(permissionBy ? { permissionBy } : {}),
-  options,
-  answers,
-})
+// Who may call a name: `by` is one fixed type's identifier, under that
+// type's own permission (`of` it), or a `permissionBy` the runner reads from
+// the options; neither is a call no permission holds back.
+const access = (by, of) =>
+  typeof by === 'string'
+    ? { permission: of(by) }
+    : { permission: false, ...(by ? { permissionBy: by } : {}) }
 
-// A read of one fixed type, under that type's own permission.
-const readFixed = (name, options, answers, id) => ({
+// A live read: asked again whenever HealthKit says the type changed, or,
+// for a read no sample type stands for, when access may have changed.
+const read = (name, options, answers, by) => ({
   source: name,
   live: true,
   ...common,
   person: true,
-  permission: readOf(id),
+  ...access(by, readOf),
   options,
   answers,
 })
@@ -434,21 +431,11 @@ const status = (name, options, answers, live = false) => ({
   answers,
 })
 
-const send = (name, options, answers, permissionBy) => ({
+const send = (name, options, answers, by) => ({
   send: name,
   ...common,
   person: true,
-  permission: false,
-  ...(permissionBy ? { permissionBy } : {}),
-  options,
-  answers,
-})
-
-const sendFixed = (name, options, answers, id) => ({
-  send: name,
-  ...common,
-  person: true,
-  permission: writeOf(id),
+  ...access(by, writeOf),
   options,
   answers,
 })
@@ -468,16 +455,8 @@ const anchorOptions = (extra = {}) => ({
   filter: 'option<SampleFilter>',
   ...extra,
 })
-const workoutSort = {
-  limit: { type: 'option<number>', min: 0, default: 0 },
-  ascending: 'option<bool>',
-  filter: 'option<WorkoutFilter>',
-}
-const workoutAnchor = {
-  limit: { type: 'option<number>', min: 0, default: 0 },
-  anchor: 'option<string>',
-  filter: 'option<WorkoutFilter>',
-}
+const workoutSort = sortOptions({ filter: 'option<WorkoutFilter>' })
+const workoutAnchor = anchorOptions({ filter: 'option<WorkoutFilter>' })
 const STATISTICS =
   'enum<cumulativeSum|discreteAverage|discreteMax|discreteMin|duration|mostRecent>[]'
 const statisticsOptions = {
@@ -546,16 +525,11 @@ const names = [
   send('requestMedicationsAuthorization', {}, 'bool'),
 
   // Characteristics: an HKCharacteristicType's raw value, 0 for notSet.
-  readFixed('getBiologicalSex', {}, 'number', fixedRead.biologicalSex),
-  readFixed('getBloodType', {}, 'number', fixedRead.bloodType),
-  readFixed('getDateOfBirth', {}, 'option<number>', fixedRead.dateOfBirth),
-  readFixed(
-    'getFitzpatrickSkinType',
-    {},
-    'number',
-    fixedRead.fitzpatrickSkinType,
-  ),
-  readFixed('getWheelchairUse', {}, 'number', fixedRead.wheelchairUse),
+  read('getBiologicalSex', {}, 'number', fixedRead.biologicalSex),
+  read('getBloodType', {}, 'number', fixedRead.bloodType),
+  read('getDateOfBirth', {}, 'option<number>', fixedRead.dateOfBirth),
+  read('getFitzpatrickSkinType', {}, 'number', fixedRead.fitzpatrickSkinType),
+  read('getWheelchairUse', {}, 'number', fixedRead.wheelchairUse),
 
   // Sources.
   read(
@@ -675,43 +649,43 @@ const names = [
   ),
 
   // Workouts.
-  readFixed(
+  read(
     'queryWorkoutSamples',
     workoutSort,
     'WorkoutSample[]',
     fixedRead.workout,
   ),
-  readFixed(
+  read(
     'queryWorkoutSamplesWithAnchor',
     workoutAnchor,
     'QueryWorkoutSamplesWithAnchorResponse',
     fixedRead.workout,
   ),
-  readFixed(
+  read(
     'getWorkoutRoutes',
     { workoutUuid: 'string' },
     'WorkoutRoute[]',
     fixedRead.workoutRoute,
   ),
-  readFixed(
+  read(
     'getWorkoutPlan',
     { workoutUuid: 'string' },
     'option<WorkoutPlan>',
     fixedRead.workout,
   ),
-  readFixed(
+  read(
     'getWorkoutStatistic',
     { workoutUuid: 'string', quantityType: 'string', unit: 'option<string>' },
     'option<QueryStatisticsResponse>',
     fixedRead.workout,
   ),
-  readFixed(
+  read(
     'getAllWorkoutStatistics',
     { workoutUuid: 'string' },
     'WorkoutStatistic[]',
     fixedRead.workout,
   ),
-  sendFixed(
+  send(
     'saveWorkoutSample',
     {
       workoutActivityType: 'number',
@@ -724,7 +698,7 @@ const names = [
     'WorkoutSample',
     fixedWrite.workout,
   ),
-  sendFixed(
+  send(
     'saveWorkoutRoute',
     { workoutUuid: 'string', locations: 'LocationForSaving[]' },
     'bool',
@@ -739,19 +713,19 @@ const names = [
   },
 
   // Heartbeat series and electrocardiograms.
-  readFixed(
+  read(
     'queryHeartbeatSeriesSamples',
     sortOptions(),
     'HeartbeatSeriesSample[]',
     fixedRead.heartbeatSeries,
   ),
-  readFixed(
+  read(
     'queryHeartbeatSeriesSamplesWithAnchor',
     anchorOptions(),
     'HeartbeatSeriesSamplesWithAnchorResponse',
     fixedRead.heartbeatSeries,
   ),
-  readFixed(
+  read(
     'queryElectrocardiogramSamples',
     sortOptions({
       includeVoltages: 'option<bool>',
@@ -759,7 +733,7 @@ const names = [
     'ElectrocardiogramSample[]',
     fixedRead.electrocardiogram,
   ),
-  readFixed(
+  read(
     'queryElectrocardiogramSamplesWithAnchor',
     anchorOptions({
       includeVoltages: 'option<bool>',
@@ -769,19 +743,19 @@ const names = [
   ),
 
   // State of mind (iOS 18).
-  readFixed(
+  read(
     'queryStateOfMindSamples',
     sortOptions(),
     'StateOfMindSample[]',
     fixedRead.stateOfMind,
   ),
-  readFixed(
+  read(
     'queryStateOfMindSamplesWithAnchor',
     anchorOptions(),
     'StateOfMindSamplesWithAnchorResponse',
     fixedRead.stateOfMind,
   ),
-  sendFixed(
+  send(
     'saveStateOfMindSample',
     {
       date: 'number',
@@ -796,14 +770,16 @@ const names = [
   ),
 
   // Medications (iOS 26).
-  status('queryMedications', {}, 'UserAnnotatedMedication[]', true),
-  readFixed(
+  // The person's medication list: what they shared through
+  // requestMedicationsAuthorization, asked again when access may have changed.
+  read('queryMedications', {}, 'UserAnnotatedMedication[]'),
+  read(
     'queryMedicationEvents',
     sortOptions(),
     'MedicationDoseEvent[]',
     fixedRead.medicationDoseEvent,
   ),
-  readFixed(
+  read(
     'queryMedicationEventsWithAnchor',
     anchorOptions(),
     'MedicationDoseEventsWithAnchorResponse',
@@ -811,7 +787,7 @@ const names = [
   ),
 
   // Activity summaries.
-  readFixed(
+  read(
     'queryActivitySummary',
     { filter: 'option<ActivitySummaryQueryFilter>' },
     'ActivitySummary[]',
@@ -834,6 +810,11 @@ const manifest = {
   grants: [READ, WRITE],
   substitute: 'implementation',
   permission: permissions,
+  // The agent's preferences, as @exact/health takes them: `store` swaps the
+  // agent store (a file of fixture/, or inline JSON); `now` is the fixture's
+  // present, a local date-time (`2026-10-14T12:00`) in the drive's time zone
+  // (EXACT_AGENT_TIME_ZONE, UTC unless the drive names one): no sample that
+  // starts at or after it is seen, and statistics stop there.
   agent: { store: 'string', now: 'string' },
   shapes,
   names,

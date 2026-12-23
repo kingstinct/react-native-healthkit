@@ -28,7 +28,9 @@ package's names from data code. Time comes in as source arguments from
 
 The app finds Exact at `../../../exact`, a checkout of
 [expo/exact](https://github.com/expo/exact) next to this repository; set `EXACT`
-to use another. Set the checkout up once (`bun scripts/exact.mjs setup` there),
+to use another (the drives below read it too). `exact.mjs` is Exact's generated
+launcher: `bun exact.mjs update` rewrites it, and `AGENTS.md`, for the checkout
+it runs from. Set the checkout up once (`bun scripts/exact.mjs setup` there),
 then, from this directory:
 
 ```sh

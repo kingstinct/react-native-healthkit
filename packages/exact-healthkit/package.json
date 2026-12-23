@@ -32,7 +32,8 @@
   "scripts": {
     "manifest": "bun scripts/manifest.mjs",
     "tables": "bun scripts/tables.mjs",
-    "check": "bun scripts/manifest.mjs --check && bun scripts/tables.mjs --check"
+    "check": "bun scripts/manifest.mjs --check && bun scripts/tables.mjs --check",
+    "prepublishOnly": "bun scripts/manifest.mjs --check"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",

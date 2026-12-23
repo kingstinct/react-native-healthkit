@@ -76,14 +76,17 @@ const sources: Sources = {
     return { steps, energy, distance, heartRate: heart[0]?.quantity ?? null }
   },
 
+  // HealthKit's day buckets start at each day's local midnight, which a DST
+  // change in the week moves by an hour from today's offset: a bucket is
+  // matched by the calendar day it starts nearest to, not its exact ms.
   weekSteps: async ([offset, now]) => {
     const today = dayStart(now, offset)
-    const from = today - 6 * DAY
+    const dayOf = (at: number) => Math.round((at + offset * 60_000) / DAY)
     const days = await queryStatisticsCollectionForQuantity({
       identifier: 'HKQuantityTypeIdentifierStepCount',
       statistics: ['cumulativeSum'],
       unit: 'count',
-      anchorDate: from,
+      anchorDate: today,
       intervalComponents: {
         minute: null,
         hour: null,
@@ -91,14 +94,20 @@ const sources: Sources = {
         month: null,
         year: null,
       },
-      filter: between(from, today + DAY),
+      // Half a day early, so the first day's bucket is whole across a DST change.
+      filter: between(today - 6.5 * DAY, today + DAY),
     })
-    const byStart = new Map(
-      days.map((d) => [d.startDate, d.sumQuantity?.quantity ?? 0]),
+    const byDay = new Map(
+      days.flatMap((d) =>
+        d.startDate == null
+          ? []
+          : [[dayOf(d.startDate), d.sumQuantity?.quantity ?? 0] as const],
+      ),
     )
     return Array.from({ length: 7 }, (_, i) => {
-      const start = today - i * DAY
-      const local = new Date(start + offset * 60_000)
+      const n = dayOf(today) - i
+      // Day `n` as a UTC date names the local calendar day.
+      const local = new Date(n * DAY)
       const day = local.toISOString().slice(0, 10)
       const label =
         i === 0
@@ -109,7 +118,7 @@ const sources: Sources = {
                 weekday: 'long',
                 timeZone: 'UTC',
               })
-      return { day, label, steps: byStart.get(start) ?? 0 }
+      return { day, label, steps: byDay.get(n) ?? 0 }
     })
   },
 

@@ -2,11 +2,11 @@
 // a base filter's parts are ANDed; `anyOf` ORs base filters, `allOf` ANDs
 // them; for samples `noneOf` is NOT(AND(…)), for workouts AND(NOT(each)).
 // A filter naming sources (by bundle identifier) or a workout (by uuid)
-// needs those objects first, which `Resolved` fetches once per call.
+// needs those objects first, which `Resolved` fetches once per call. The
+// agent's store combines its own parts the same way (`Predicates.combine`).
 import Foundation
 import HealthKit
 
-#if os(iOS)
 struct Resolved {
     var sources: [String: HKSource] = [:]
     var workouts: [String: HKWorkout] = [:]
@@ -19,28 +19,74 @@ struct Resolved {
         let bundles = Set(parts.flatMap { Convert.strings($0, "sourceBundleIdentifiers") })
         let workoutIds = Set(parts.compactMap { $0["workoutUuid"] as? String })
         if !bundles.isEmpty {
-            let all: Set<HKSource> = try await withCheckedThrowingContinuation { c in
-                store.execute(HKSourceQuery(sampleType: type, samplePredicate: nil) { _, sources, error in
-                    if let error { c.resume(throwing: error) } else { c.resume(returning: sources ?? []) }
-                })
-            }
+            let all = try await HKSourceQueryDescriptor(predicate: .sample(type: type)).result(for: store)
             for s in all where bundles.contains(s.bundleIdentifier) { out.sources[s.bundleIdentifier] = s }
         }
         if !workoutIds.isEmpty {
             let uuids = Set(workoutIds.compactMap(UUID.init(uuidString:)))
-            let found: [HKSample] = try await withCheckedThrowingContinuation { c in
-                store.execute(HKSampleQuery(sampleType: .workoutType(), predicate: HKQuery.predicateForObjects(with: uuids),
-                                            limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, error in
-                    if let error { c.resume(throwing: error) } else { c.resume(returning: samples ?? []) }
-                })
-            }
-            for case let w as HKWorkout in found { out.workouts[w.uuid.uuidString] = w }
+            let found = try await HKSampleQueryDescriptor(predicates: [.workout(HKQuery.predicateForObjects(with: uuids))],
+                                                          sortDescriptors: []).result(for: store)
+            for w in found { out.workouts[w.uuid.uuidString] = w }
         }
         return out
     }
 }
 
 enum Predicates {
+    /// The comparisons a filter may name; HealthKit raises for the others.
+    private static let comparisons: Set<NSComparisonPredicate.Operator> = [
+        .lessThan, .lessThanOrEqualTo, .greaterThan, .greaterThanOrEqualTo, .equalTo, .notEqualTo,
+    ]
+    /// `raw` as an operator a filter may name, or a TypeError naming `key`.
+    static func comparison(_ raw: Double, _ key: String) throws -> NSComparisonPredicate.Operator {
+        guard let op = NSComparisonPredicate.Operator(rawValue: try Convert.uint(raw, key)), comparisons.contains(op)
+        else { throw Failure.type("`\(key)` \(raw) is not a comparison HealthKit takes") }
+        return op
+    }
+
+    /// A metadata filter's key, and its comparison and value when it names one.
+    static func metadata(_ m: [String: Any]?) throws -> (key: String, op: NSComparisonPredicate.Operator, value: Any?)? {
+        guard let m, let key = m["withMetadataKey"] as? String else { return nil }
+        let value = Convert.metadataValue(m)
+        let op = try Convert.optionalNumber(m, "operatorType").map { try comparison($0, "operatorType") } ?? .equalTo
+        return (key, op, value)
+    }
+
+    /// A workout filter's activity type.
+    static func activityType(_ f: [String: Any], _ key: String = "workoutActivityType") throws -> HKWorkoutActivityType? {
+        guard let raw = Convert.optionalNumber(f, key) else { return nil }
+        guard let type = HKWorkoutActivityType(rawValue: try Convert.uint(raw, key)) else {
+            throw Failure.type("`\(key)` \(raw) is not an HKWorkoutActivityType")
+        }
+        return type
+    }
+
+    /// A workout filter's duration comparison, in seconds.
+    static func duration(_ f: [String: Any]) throws -> (op: NSComparisonPredicate.Operator, seconds: Double)? {
+        guard let d = Convert.record(f, "duration") else { return nil }
+        return (try comparison(try Convert.number(d, "predicateOperator"), "predicateOperator"), try Convert.number(d, "durationInSeconds"))
+    }
+
+    /// A whole filter from its base filters' parts: its own, and its anyOf,
+    /// allOf and noneOf; nil where it names nothing.
+    static func combine<P>(_ f: [String: Any]?, workouts: Bool, base: ([String: Any]) throws -> P?,
+                           and: ([P]) -> P?, or: ([P]) -> P?, not: (P) -> P) throws -> P? {
+        guard let f else { return nil }
+        var parts: [P] = []
+        if let p = try base(f) { parts.append(p) }
+        if f["anyOf"] is [Any], let p = or(try Convert.records(f, "anyOf").compactMap(base)) { parts.append(p) }
+        if f["allOf"] is [Any], let p = and(try Convert.records(f, "allOf").compactMap(base)) { parts.append(p) }
+        if f["noneOf"] is [Any] {
+            let each = try Convert.records(f, "noneOf").compactMap(base)
+            if workouts {
+                if let p = and(each.map(not)) { parts.append(p) }
+            } else if let all = and(each) {
+                parts.append(not(all))
+            }
+        }
+        return and(parts)
+    }
+
     private static func and(_ ps: [NSPredicate]) -> NSPredicate? {
         ps.count > 1 ? NSCompoundPredicate(andPredicateWithSubpredicates: ps) : ps.first
     }
@@ -59,16 +105,6 @@ enum Predicates {
             end: Convert.optionalNumber(d, "endDate").map(Convert.date), options: options)
     }
 
-    static func metadata(_ m: [String: Any]?) throws -> NSPredicate? {
-        guard let m, let key = m["withMetadataKey"] as? String else { return nil }
-        guard let value = Convert.metadataValue(m) else { return HKQuery.predicateForObjects(withMetadataKey: key) }
-        let raw = Convert.optionalNumber(m, "operatorType").map { UInt($0) } ?? NSComparisonPredicate.Operator.equalTo.rawValue
-        guard let op = NSComparisonPredicate.Operator(rawValue: raw) else {
-            throw Failure.type("`operatorType` \(raw) is not an NSComparisonPredicate.Operator")
-        }
-        return HKQuery.predicateForObjects(withMetadataKey: key, operatorType: op, value: value)
-    }
-
     /// One base filter's parts, ANDed.
     static func base(_ f: [String: Any], _ resolved: Resolved, workouts: Bool) throws -> NSPredicate? {
         var parts: [NSPredicate] = []
@@ -80,7 +116,10 @@ enum Predicates {
             parts.append(HKQuery.predicateForObjects(with: Set(Convert.strings(f, "uuids").compactMap(UUID.init(uuidString:)))))
         }
         if let p = date(Convert.record(f, "date")) { parts.append(p) }
-        if let p = try metadata(Convert.record(f, "metadata")) { parts.append(p) }
+        if let m = try metadata(Convert.record(f, "metadata")) {
+            parts.append(m.value.map { HKQuery.predicateForObjects(withMetadataKey: m.key, operatorType: m.op, value: $0) }
+                ?? HKQuery.predicateForObjects(withMetadataKey: m.key))
+        }
         if let id = f["workoutUuid"] as? String {
             guard let w = resolved.workouts[id] else { throw Failure("NotFoundError", "no workout \(id)") }
             parts.append(HKQuery.predicateForObjects(from: w))
@@ -88,44 +127,11 @@ enum Predicates {
         if f["sourceBundleIdentifiers"] is [Any] {
             let sources = Set(Convert.strings(f, "sourceBundleIdentifiers").compactMap { resolved.sources[$0] })
             // A filter naming only sources that wrote nothing matches nothing.
-            parts.append(sources.isEmpty ? NSPredicate(value: false) : HKQuery.predicateForObjects(from: sources))
+            parts.append(sources.isEmpty ? HKQuery.predicateForObjects(with: Set<UUID>()) : HKQuery.predicateForObjects(from: sources))
         }
         if workouts {
-            if let raw = Convert.optionalNumber(f, "workoutActivityType") {
-                guard let type = HKWorkoutActivityType(rawValue: UInt(raw)) else {
-                    throw Failure.type("`workoutActivityType` \(raw) is not an HKWorkoutActivityType")
-                }
-                parts.append(HKQuery.predicateForWorkouts(with: type))
-            }
-            if let d = Convert.record(f, "duration") {
-                let raw = UInt(try Convert.number(d, "predicateOperator"))
-                guard let op = NSComparisonPredicate.Operator(rawValue: raw) else {
-                    throw Failure.type("`predicateOperator` \(raw) is not an NSComparisonPredicate.Operator")
-                }
-                parts.append(HKQuery.predicateForWorkouts(with: op, duration: try Convert.number(d, "durationInSeconds")))
-            }
-        }
-        return and(parts)
-    }
-
-    /// A whole filter: its own parts and its anyOf, allOf and noneOf.
-    static func filter(_ f: [String: Any]?, _ resolved: Resolved, workouts: Bool = false) throws -> NSPredicate? {
-        guard let f else { return nil }
-        var parts: [NSPredicate] = []
-        if let p = try base(f, resolved, workouts: workouts) { parts.append(p) }
-        if f["anyOf"] is [Any], let p = or(try Convert.records(f, "anyOf").compactMap { try base($0, resolved, workouts: workouts) }) {
-            parts.append(p)
-        }
-        if f["allOf"] is [Any], let p = and(try Convert.records(f, "allOf").compactMap { try base($0, resolved, workouts: workouts) }) {
-            parts.append(p)
-        }
-        if f["noneOf"] is [Any] {
-            let each = try Convert.records(f, "noneOf").compactMap { try base($0, resolved, workouts: workouts) }
-            if workouts {
-                if let p = and(each.map { NSCompoundPredicate(notPredicateWithSubpredicate: $0) }) { parts.append(p) }
-            } else if let all = and(each) {
-                parts.append(NSCompoundPredicate(notPredicateWithSubpredicate: all))
-            }
+            if let type = try activityType(f) { parts.append(HKQuery.predicateForWorkouts(with: type)) }
+            if let d = try duration(f) { parts.append(HKQuery.predicateForWorkouts(with: d.op, duration: d.seconds)) }
         }
         return and(parts)
     }
@@ -134,7 +140,7 @@ enum Predicates {
     static func of(_ args: [String: Any], type: HKSampleType, store: HKHealthStore, workouts: Bool = false) async throws -> NSPredicate? {
         let f = Convert.record(args, "filter")
         let resolved = try await Resolved.fetch(f, type: type, store: store)
-        return try filter(f, resolved, workouts: workouts)
+        return try combine(f, workouts: workouts, base: { try base($0, resolved, workouts: workouts) }, and: and, or: or,
+                           not: { NSCompoundPredicate(notPredicateWithSubpredicate: $0) })
     }
 }
-#endif

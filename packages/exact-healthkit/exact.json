@@ -1899,6 +1899,7 @@
           "android"
         ]
       },
+      "person": true,
       "permission": false,
       "options": {},
       "answers": "UserAnnotatedMedication[]"

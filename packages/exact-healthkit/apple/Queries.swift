@@ -6,7 +6,6 @@ import HealthKit
 import UIKit
 import WorkoutKit
 
-#if os(iOS)
 /// What answers the names: HealthKit, or the agent's store.
 protocol Backend: AnyObject {
     func answer(_ name: String, _ args: [String: Any]) async throws -> Any
@@ -24,9 +23,6 @@ final class Live: Backend {
         switch name {
         case "isHealthDataAvailable": return HKHealthStore.isHealthDataAvailable()
         case "isProtectedDataAvailable": return await MainActor.run { UIApplication.shared.isProtectedDataAvailable }
-        case "isObjectTypeAvailable": return Identifiers.objectType(try Convert.string(args, "identifier")) != nil
-        case "areObjectTypesAvailable":
-            return Convert.strings(args, "identifiers").map { ["identifier": $0, "available": Identifiers.objectType($0) != nil] }
         case "authorizationStatusFor": return try authorizationStatus(args)
         case "getRequestStatusForAuthorization": return try await requestStatus(args)
         case "getEarliestAuthorizedSampleDates": return try await earliestDates(args)
@@ -39,9 +35,7 @@ final class Live: Backend {
         case "getBloodType": return Double(try store.bloodType().bloodType.rawValue)
         case "getFitzpatrickSkinType": return Double(try store.fitzpatrickSkinType().skinType.rawValue)
         case "getWheelchairUse": return Double(try store.wheelchairUse().wheelchairUse.rawValue)
-        case "getDateOfBirth":
-            let c = try store.dateOfBirthComponents()
-            return Calendar.current.date(from: c).map(Convert.ms) ?? NSNull()
+        case "getDateOfBirth": return try dateOfBirth()
         case "querySources": return try await sources(args)
         case "queryQuantitySamples": return try await quantitySamples(args)
         case "queryQuantitySamplesWithAnchor": return try await quantitySamplesWithAnchor(args)
@@ -49,20 +43,14 @@ final class Live: Backend {
         case "queryStatisticsForQuantitySeparateBySource": return try await statistics(args, separate: true)
         case "queryStatisticsCollectionForQuantity": return try await collection(args, separate: false)
         case "queryStatisticsCollectionForQuantitySeparateBySource": return try await collection(args, separate: true)
-        case "isQuantityCompatibleWithUnit":
-            guard let type = Identifiers.quantityType(try Convert.string(args, "identifier")) else { return false }
-            guard let unit = Units.parse(try Convert.string(args, "unit")) else { return false }
-            return type.is(compatibleWith: unit)
         case "queryCategorySamples":
-            return try await samples(args, type: try categoryType(args)).compactMap { ($0 as? HKCategorySample).map(Convert.categorySample) }
+            return try await samples(args, type: try categoryType(args)).compactMap { ($0 as? HKCategorySample).map { Convert.categorySample($0) } }
         case "queryCategorySamplesWithAnchor":
-            return try await anchored(args, type: try categoryType(args)) { ($0 as? HKCategorySample).map(Convert.categorySample) }
+            return try await anchored(args, type: try categoryType(args)) { ($0 as? HKCategorySample).map { Convert.categorySample($0) } }
         case "queryCorrelationSamples":
-            let type = try correlationType(args)
-            return try await correlations(try await samples(args, type: type))
+            return try await correlations(try await samples(args, type: try correlationType(args)))
         case "queryCorrelationSamplesWithAnchor":
-            let type = try correlationType(args)
-            let r = try await anchoredRaw(args, type: type)
+            let r = try await anchoredRaw(args, type: try correlationType(args))
             return ["correlations": try await correlations(r.samples), "deletedSamples": r.deleted, "newAnchor": r.anchor]
         case "queryWorkoutSamples":
             return try await samples(args, type: .workoutType(), workouts: true).compactMap { ($0 as? HKWorkout).map(Convert.workout) }
@@ -87,9 +75,9 @@ final class Live: Backend {
         case "queryStateOfMindSamples", "queryStateOfMindSamplesWithAnchor":
             guard #available(iOS 18.0, *) else { throw Failure("NotSupportedError", "State of mind needs iOS 18") }
             if name == "queryStateOfMindSamples" {
-                return try await samples(args, type: .stateOfMindType()).compactMap { ($0 as? HKStateOfMind).map(Convert.stateOfMind) }
+                return try await samples(args, type: .stateOfMindType()).compactMap { ($0 as? HKStateOfMind).map { Convert.stateOfMind($0) } }
             }
-            return try await anchored(args, type: .stateOfMindType()) { ($0 as? HKStateOfMind).map(Convert.stateOfMind) }
+            return try await anchored(args, type: .stateOfMindType()) { ($0 as? HKStateOfMind).map { Convert.stateOfMind($0) } }
         case "queryMedications", "queryMedicationEvents", "queryMedicationEventsWithAnchor":
             return try await medications(name, args)
         case "queryActivitySummary": return try await activitySummaries(args)
@@ -127,12 +115,8 @@ final class Live: Backend {
 
     /// The unit a call names, checked against the type, or the person's
     /// preferred unit for it.
-    func unit(_ args: [String: Any], key: String = "unit", for type: HKQuantityType) async throws -> HKUnit {
-        if let text = Convert.optionalString(args, key) {
-            let unit = try Convert.unit(text)
-            guard type.is(compatibleWith: unit) else { throw Failure.type("\(text) is no unit of \(type.identifier)") }
-            return unit
-        }
+    func unit(_ args: [String: Any], for type: HKQuantityType) async throws -> HKUnit {
+        if let unit = try Convert.unit(args, for: type) { return unit }
         if let unit = try await preferred([type], force: false)[type] { return unit }
         throw Failure.type("name a `unit` for \(type.identifier)")
     }
@@ -142,11 +126,7 @@ final class Live: Backend {
             let cached = unitLock.withLock { unitCache.filter { types.contains($0.key) } }
             if cached.count == Set(types).count { return cached }
         }
-        let units: [HKQuantityType: HKUnit] = try await withCheckedThrowingContinuation { c in
-            store.preferredUnits(for: Set(types)) { units, error in
-                if let error { c.resume(throwing: error) } else { c.resume(returning: units) }
-            }
-        }
+        let units = try await store.preferredUnits(for: Set(types))
         unitLock.withLock { for (t, u) in units { unitCache[t] = u } }
         return units
     }
@@ -154,28 +134,38 @@ final class Live: Backend {
     // MARK: status
 
     func authorizationStatus(_ args: [String: Any]) throws -> Double {
-        let id = try Convert.string(args, "identifier")
+        let id = try Identifiers.statusIdentifier(args)
         guard let type = Identifiers.objectType(id) else { throw Failure("NotSupportedError", "no type \(id) on this OS") }
         return Double(store.authorizationStatus(for: type).rawValue)
     }
 
     func shareAndRead(_ args: [String: Any]) throws -> (Set<HKSampleType>, Set<HKObjectType>) {
-        let shareIds = Convert.strings(args, "toShare"), readIds = Convert.strings(args, "toRead")
-        if let readOnly = shareIds.first(where: { !Writes.isShareable($0) }) {
-            throw Failure.type("\(readOnly) cannot be shared: HealthKit lets no app write it")
-        }
-        return (try Identifiers.sampleTypes(shareIds), try Identifiers.objectTypes(readIds))
+        let (shareIds, readIds) = try Writes.authorization(args)
+        return (try Identifiers.sampleTypes(Identifiers.authorizable(shareIds)), try Identifiers.objectTypes(Identifiers.authorizable(readIds)))
     }
 
     func requestStatus(_ args: [String: Any]) async throws -> Double {
         let (share, read) = try shareAndRead(args)
         if share.isEmpty && read.isEmpty { return Double(HKAuthorizationRequestStatus.unnecessary.rawValue) }
-        let status: HKAuthorizationRequestStatus = try await withCheckedThrowingContinuation { c in
-            store.getRequestStatusForAuthorization(toShare: share, read: read) { status, error in
-                if let error { c.resume(throwing: error) } else { c.resume(returning: status) }
-            }
+        return Double(try await store.statusForAuthorizationRequest(toShare: share, read: read).rawValue)
+    }
+
+    /// The date of birth, in its components' own (Gregorian) calendar; null when none is set.
+    func dateOfBirth() throws -> Any {
+        do {
+            var c = try store.dateOfBirthComponents()
+            guard c.year != nil, c.month != nil, c.day != nil else { return NSNull() }
+            if c.calendar == nil { c.calendar = Calendar(identifier: .gregorian) }
+            return c.date.map(Convert.ms) ?? NSNull()
+        } catch let error as NSError where Self.noData(error) {
+            return NSNull()
         }
-        return Double(status.rawValue)
+    }
+
+    /// HealthKit's error for a read that found nothing.
+    static func noData(_ error: Error) -> Bool {
+        let ns = error as NSError
+        return ns.domain == HKError.errorDomain && ns.code == HKError.Code.errorNoData.rawValue
     }
 
     func earliestDates(_ args: [String: Any]) async throws -> [[String: Any]] {
@@ -206,12 +196,9 @@ final class Live: Backend {
 
     func samples(_ args: [String: Any], type: HKSampleType, workouts: Bool = false) async throws -> [HKSample] {
         let predicate = try await Predicates.of(args, type: type, store: store, workouts: workouts)
-        let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: Convert.bool(args, "ascending") ?? false)]
-        return try await withCheckedThrowingContinuation { c in
-            store.execute(HKSampleQuery(sampleType: type, predicate: predicate, limit: Convert.limit(args), sortDescriptors: sort) { _, samples, error in
-                if let error { c.resume(throwing: error) } else { c.resume(returning: samples ?? []) }
-            })
-        }
+        let sort = SortDescriptor(\HKSample.startDate, order: Convert.bool(args, "ascending") == true ? .forward : .reverse)
+        return try await HKSampleQueryDescriptor(predicates: [.sample(type: type, predicate: predicate)], sortDescriptors: [sort],
+                                                 limit: try Convert.limit(args)).result(for: store)
     }
 
     struct AnchoredPage {
@@ -223,13 +210,9 @@ final class Live: Backend {
     func anchoredRaw(_ args: [String: Any], type: HKSampleType, workouts: Bool = false) async throws -> AnchoredPage {
         let predicate = try await Predicates.of(args, type: type, store: store, workouts: workouts)
         let anchor = try Convert.unarchive(Convert.optionalString(args, "anchor"), as: HKQueryAnchor.self)
-        return try await withCheckedThrowingContinuation { c in
-            store.execute(HKAnchoredObjectQuery(type: type, predicate: predicate, anchor: anchor, limit: Convert.limit(args)) { _, samples, deleted, newAnchor, error in
-                if let error { return c.resume(throwing: error) }
-                c.resume(returning: AnchoredPage(samples: samples ?? [], deleted: (deleted ?? []).map(Convert.deleted),
-                                                 anchor: newAnchor.flatMap(Convert.archive) ?? ""))
-            })
-        }
+        let r = try await HKAnchoredObjectQueryDescriptor(predicates: [.sample(type: type, predicate: predicate)], anchor: anchor,
+                                                          limit: try Convert.limit(args)).result(for: store)
+        return AnchoredPage(samples: r.addedSamples, deleted: r.deletedObjects.map(Convert.deleted), anchor: Convert.archive(r.newAnchor) ?? "")
     }
 
     func anchored(_ args: [String: Any], type: HKSampleType, _ each: (HKSample) -> [String: Any]?) async throws -> [String: Any] {
@@ -241,11 +224,7 @@ final class Live: Backend {
         let id = try Convert.string(args, "identifier")
         guard let type = Identifiers.sampleType(id) else { throw Failure("NotSupportedError", "no sample type \(id) on this OS") }
         let predicate = try await Predicates.of(args, type: type, store: store)
-        let found: Set<HKSource> = try await withCheckedThrowingContinuation { c in
-            store.execute(HKSourceQuery(sampleType: type, samplePredicate: predicate) { _, sources, error in
-                if let error { c.resume(throwing: error) } else { c.resume(returning: sources ?? []) }
-            })
-        }
+        let found = try await HKSourceQueryDescriptor(predicate: .sample(type: type, predicate: predicate)).result(for: store)
         return found.sorted { $0.bundleIdentifier < $1.bundleIdentifier }.map(Convert.source)
     }
 
@@ -285,13 +264,12 @@ final class Live: Backend {
         let unit = try await unit(args, for: type)
         let predicate = try await Predicates.of(args, type: type, store: store)
         let options = Self.options(Convert.strings(args, "statistics"), type, separate: separate)
-        let stats: HKStatistics? = try await withCheckedThrowingContinuation { c in
-            store.execute(HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate, options: options) { _, stats, error in
-                if let error = error as NSError?, error.domain == HKError.errorDomain, error.code == HKError.Code.errorNoData.rawValue {
-                    return c.resume(returning: nil)
-                }
-                if let error { c.resume(throwing: error) } else { c.resume(returning: stats) }
-            })
+        let stats: HKStatistics?
+        do {
+            stats = try await HKStatisticsQueryDescriptor(predicate: .quantitySample(type: type, predicate: predicate), options: options)
+                .result(for: store)
+        } catch where Self.noData(error) {
+            stats = nil
         }
         if separate {
             guard let stats else { return [[String: Any]]() }
@@ -306,25 +284,14 @@ final class Live: Backend {
         let predicate = try await Predicates.of(args, type: type, store: store)
         let options = Self.options(Convert.strings(args, "statistics"), type, separate: separate)
         let anchor = Convert.date(try Convert.number(args, "anchorDate"))
-        let i = Convert.record(args, "intervalComponents") ?? [:]
-        var components = DateComponents()
-        components.minute = Convert.optionalNumber(i, "minute").map { Int($0) }
-        components.hour = Convert.optionalNumber(i, "hour").map { Int($0) }
-        components.day = Convert.optionalNumber(i, "day").map { Int($0) }
-        components.month = Convert.optionalNumber(i, "month").map { Int($0) }
-        components.year = Convert.optionalNumber(i, "year").map { Int($0) }
-        let collection: HKStatisticsCollection? = try await withCheckedThrowingContinuation { c in
-            let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate, options: options,
-                                                anchorDate: anchor, intervalComponents: components)
-            q.initialResultsHandler = { _, collection, error in
-                if let error = error as NSError?, error.domain == HKError.errorDomain, error.code == HKError.Code.errorNoData.rawValue {
-                    return c.resume(returning: nil)
-                }
-                if let error { c.resume(throwing: error) } else { c.resume(returning: collection) }
-            }
-            store.execute(q)
+        let all: [HKStatistics]
+        do {
+            all = try await HKStatisticsCollectionQueryDescriptor(predicate: .quantitySample(type: type, predicate: predicate), options: options,
+                                                                  anchorDate: anchor, intervalComponents: try Convert.interval(args))
+                .result(for: store).statistics()
+        } catch where Self.noData(error) {
+            all = []
         }
-        let all = collection?.statistics() ?? []
         if separate {
             return all.flatMap { s in (s.sources ?? []).map { Convert.statistics(s, unit, source: $0) } }
         }
@@ -334,24 +301,10 @@ final class Live: Backend {
     // MARK: correlations
 
     func correlations(_ found: [HKSample]) async throws -> [[String: Any]] {
-        var out: [[String: Any]] = []
-        for case let c as HKCorrelation in found {
-            var quantities: [[String: Any]] = [], categories: [[String: Any]] = []
-            for object in c.objects {
-                if let q = object as? HKQuantitySample {
-                    let unit = try await preferred([q.quantityType], force: false)[q.quantityType] ?? .count()
-                    quantities.append(Convert.quantitySample(q, unit))
-                } else if let s = object as? HKCategorySample {
-                    categories.append(Convert.categorySample(s))
-                }
-            }
-            var entry = Convert.base(c)
-            entry["correlationType"] = c.correlationType.identifier
-            entry["quantitySamples"] = quantities
-            entry["categorySamples"] = categories
-            out.append(entry)
-        }
-        return out
+        let all = found.compactMap { $0 as? HKCorrelation }
+        let types = Set(all.flatMap { $0.objects.compactMap { ($0 as? HKQuantitySample)?.quantityType } })
+        let units = types.isEmpty ? [:] : try await preferred(Array(types), force: false)
+        return all.map { Convert.correlation($0, units) }
     }
 
     // MARK: workouts
@@ -359,34 +312,19 @@ final class Live: Backend {
     func workout(_ args: [String: Any]) async throws -> HKWorkout {
         let id = try Convert.string(args, "workoutUuid")
         guard let uuid = UUID(uuidString: id) else { throw Failure.type("`workoutUuid` \(id) is not a UUID") }
-        let found: [HKSample] = try await withCheckedThrowingContinuation { c in
-            store.execute(HKSampleQuery(sampleType: .workoutType(), predicate: HKQuery.predicateForObject(with: uuid),
-                                        limit: 1, sortDescriptors: nil) { _, samples, error in
-                if let error { c.resume(throwing: error) } else { c.resume(returning: samples ?? []) }
-            })
-        }
-        guard let w = found.first as? HKWorkout else { throw Failure("NotFoundError", "no workout \(id)") }
+        let found = try await HKSampleQueryDescriptor(predicates: [.workout(HKQuery.predicateForObject(with: uuid))], sortDescriptors: [],
+                                                      limit: 1).result(for: store)
+        guard let w = found.first else { throw Failure("NotFoundError", "no workout \(id)") }
         return w
     }
 
     func routes(_ w: HKWorkout) async throws -> [[String: Any]] {
-        let found: [HKSample] = try await withCheckedThrowingContinuation { c in
-            store.execute(HKSampleQuery(sampleType: HKSeriesType.workoutRoute(), predicate: HKQuery.predicateForObjects(from: w),
-                                        limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, error in
-                if let error { c.resume(throwing: error) } else { c.resume(returning: samples ?? []) }
-            })
-        }
+        let found = try await HKSampleQueryDescriptor(predicates: [.workoutRoute(HKQuery.predicateForObjects(from: w))],
+                                                      sortDescriptors: []).result(for: store)
         var out: [[String: Any]] = []
-        for case let route as HKWorkoutRoute in found {
-            let locations: [CLLocation] = try await withCheckedThrowingContinuation { c in
-                var all: [CLLocation] = [], finished = false
-                store.execute(HKWorkoutRouteQuery(route: route) { _, batch, done, error in
-                    guard !finished else { return }
-                    if let error { finished = true; return c.resume(throwing: error) }
-                    all.append(contentsOf: batch ?? [])
-                    if done { finished = true; c.resume(returning: all) }
-                })
-            }
+        for route in found {
+            var locations: [CLLocation] = []
+            for try await l in HKWorkoutRouteQueryDescriptor(route).results(for: store) { locations.append(l) }
             let meta = route.metadata ?? [:]
             out.append([
                 "uuid": route.uuid.uuidString,
@@ -426,14 +364,9 @@ final class Live: Backend {
     func heartbeats(_ found: [HKSample]) async throws -> [[String: Any]] {
         var out: [[String: Any]] = []
         for case let series as HKHeartbeatSeriesSample in found {
-            let beats: [[String: Any]] = try await withCheckedThrowingContinuation { c in
-                var all: [[String: Any]] = [], finished = false
-                store.execute(HKHeartbeatSeriesQuery(heartbeatSeries: series) { _, time, gap, done, error in
-                    guard !finished else { return }
-                    if let error { finished = true; return c.resume(throwing: error) }
-                    all.append(["timeSinceSeriesStart": time, "precededByGap": gap])
-                    if done { finished = true; c.resume(returning: all) }
-                })
+            var beats: [[String: Any]] = []
+            for try await b in HKHeartbeatSeriesQueryDescriptor(series).results(for: store) {
+                beats.append(["timeSinceSeriesStart": b.timeIntervalSinceStart, "precededByGap": b.precededByGap])
             }
             out.append(Convert.heartbeatSeries(series, beats: beats))
         }
@@ -445,25 +378,11 @@ final class Live: Backend {
         for case let ecg as HKElectrocardiogram in found {
             var measured: [[String: Any]]?
             if voltages {
-                measured = try await withCheckedThrowingContinuation { c in
-                    var all: [[String: Any]] = [], finished = false
-                    store.execute(HKElectrocardiogramQuery(ecg) { _, result in
-                        guard !finished else { return }
-                        switch result {
-                        case .measurement(let m):
-                            if let v = m.quantity(for: .appleWatchSimilarToLeadI)?.doubleValue(for: .volt()) {
-                                all.append(["timeSinceSampleStart": m.timeSinceSampleStart, "voltage": v, "lead": "appleWatchSimilarToLeadI"])
-                            }
-                        case .done:
-                            finished = true
-                            c.resume(returning: all)
-                        case .error(let error):
-                            finished = true
-                            c.resume(throwing: error)
-                        @unknown default:
-                            break
-                        }
-                    })
+                measured = []
+                for try await m in HKElectrocardiogramQueryDescriptor(ecg).results(for: store) {
+                    if let v = m.quantity(for: .appleWatchSimilarToLeadI)?.doubleValue(for: .volt()) {
+                        measured?.append(["timeSinceSampleStart": m.timeSinceSampleStart, "voltage": v, "lead": "appleWatchSimilarToLeadI"])
+                    }
                 }
             }
             out.append(Convert.electrocardiogram(ecg, voltages: measured))
@@ -487,12 +406,7 @@ final class Live: Backend {
                 predicate = HKQuery.predicateForActivitySummary(with: day)
             }
         }
-        let found: [HKActivitySummary] = try await withCheckedThrowingContinuation { c in
-            store.execute(HKActivitySummaryQuery(predicate: predicate) { _, summaries, error in
-                if let error { c.resume(throwing: error) } else { c.resume(returning: summaries ?? []) }
-            })
-        }
-        return found.map(Convert.activitySummary)
+        return try await HKActivitySummaryQueryDescriptor(predicate: predicate).result(for: store).map(Convert.activitySummary)
     }
 
     // MARK: medications
@@ -515,6 +429,12 @@ final class Live: Backend {
         throw Failure("NotSupportedError", "Medications need iOS 26")
     }
 
+    /// The general forms the interface names; HealthKit may add others.
+    private static let generalForms: Set<String> = [
+        "capsule", "cream", "device", "drops", "foam", "gel", "inhaler", "injection", "liquid", "lotion", "ointment", "patch",
+        "powder", "spray", "suppository", "tablet", "topical", "unknown",
+    ]
+
     #if compiler(>=6.2)
     @available(iOS 26.0, *)
     static func medication(_ m: HKUserAnnotatedMedication) -> [String: Any] {
@@ -523,7 +443,7 @@ final class Live: Backend {
             "medication": [
                 "identifier": Convert.archive(m.medication.identifier) ?? "",
                 "displayText": m.medication.displayText,
-                "generalForm": m.medication.generalForm.rawValue,
+                "generalForm": generalForms.contains(m.medication.generalForm.rawValue) ? m.medication.generalForm.rawValue : "unknown",
                 "relatedCodings": m.medication.relatedCodings.map { ["system": $0.system, "code": $0.code, "version": Convert.opt($0.version)] },
             ] as [String: Any],
         ]
@@ -550,4 +470,3 @@ final class Live: Backend {
     }
     #endif
 }
-#endif

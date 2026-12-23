@@ -8,6 +8,7 @@
     "lint-fix": "bunx @biomejs/biome check --fix",
     "create-changeset": "bunx changeset",
     "swiftlint": "swiftlint",
+    "changeset-version": "bunx changeset version && cd packages/exact-healthkit && bun run manifest",
     "changeset-release": "bun run build:core && cp README.md packages/react-native-healthkit && bunx changeset publish",
     "typescript": "tsc",
     "build:core": "cd packages/core && bun run build",

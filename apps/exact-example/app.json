@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../exact/scripts/app.schema.json",
+  "$schema": ".exact/checkout/scripts/app.schema.json",
   "name": "HealthKit Exact",
   "short_name": "HealthKit Exact",
   "id": "com.kingstinct.exacthealthkit",

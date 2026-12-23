@@ -318,6 +318,46 @@
       "startDate": "2026-10-08T06:30:00Z",
       "endDate": "2026-10-08T06:30:00Z",
       "uuid": "00000000-0000-4000-8002-000000000002"
+    },
+    {
+      "identifier": "HKQuantityTypeIdentifierFlightsClimbed",
+      "unit": "count",
+      "quantity": 4,
+      "startDate": "2026-10-12T08:00:00Z",
+      "endDate": "2026-10-12T08:05:00Z",
+      "uuid": "00000000-0000-4000-8008-000000000000"
+    },
+    {
+      "identifier": "HKQuantityTypeIdentifierFlightsClimbed",
+      "unit": "count",
+      "quantity": 3,
+      "startDate": "2026-10-12T12:00:00Z",
+      "endDate": "2026-10-12T12:05:00Z",
+      "uuid": "00000000-0000-4000-8008-000000000001",
+      "source": {
+        "name": "Apple Watch",
+        "bundleIdentifier": "com.apple.health.watch"
+      }
+    },
+    {
+      "identifier": "HKQuantityTypeIdentifierFlightsClimbed",
+      "unit": "count",
+      "quantity": 6,
+      "startDate": "2026-10-12T17:00:00Z",
+      "endDate": "2026-10-12T17:05:00Z",
+      "uuid": "00000000-0000-4000-8008-000000000002"
+    },
+    {
+      "identifier": "HKQuantityTypeIdentifierFlightsClimbed",
+      "unit": "count",
+      "quantity": 2,
+      "startDate": "2026-10-13T07:10:00Z",
+      "endDate": "2026-10-13T07:15:00Z",
+      "uuid": "00000000-0000-4000-8008-000000000003",
+      "source": {
+        "name": "Apple Watch",
+        "bundleIdentifier": "com.apple.health.watch"
+      }
     }
   ],
   "categories": [
