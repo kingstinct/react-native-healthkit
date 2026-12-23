@@ -17,7 +17,7 @@ Nothing is declared by hand. `packages/react-native-healthkit/scripts/generate-h
 2. Regenerate:
    ```sh
    cd packages/react-native-healthkit
-   bun run generate:healthkit     # writes the four outputs and runs biome on them
+   bun run generate:healthkit     # writes the four outputs and formats them with bun fmt
    bun run verify:healthkit-sdk   # regression asserts (SleepAnalysis→HKCategoryValueSleepAnalysis, BloodGlucose unit mg/dL, ...)
    ```
 3. Review the diff. Expected changes are limited to the generated files. Check the new entry's `ios` version, `canonicalUnit`, `aggregationStyle` and `writeable`.

@@ -342,8 +342,7 @@ export const queryWorkoutSamplesWithAnchor = UnavailableFnFromModule(
 )
 export const saveWorkoutSample = UnavailableFnFromModule(
   'saveWorkoutSample',
-  // biome-ignore lint/suspicious/noExplicitAny: it works
-  Promise.resolve(undefined as any as WorkoutProxy),
+  Promise.resolve(undefined as unknown as WorkoutProxy),
 )
 export const startWatchApp = UnavailableFnFromModule(
   'startWatchApp',
@@ -395,8 +394,7 @@ export function getMostRecentQuantitySample<T extends QuantityTypeIdentifier>(
 }
 export const getMostRecentWorkout = UnavailableFnFromModule(
   'getMostRecentWorkout',
-  // biome-ignore lint/suspicious/noExplicitAny: it works
-  Promise.resolve(undefined as any as WorkoutProxy),
+  Promise.resolve(undefined as unknown as WorkoutProxy),
 )
 export function getPreferredUnit<T extends QuantityTypeIdentifier>(
   _quantityType: T,

@@ -1,5 +1,4 @@
 {
-  "notebook.defaultFormatter": "biomejs.biome",
   "editor.formatOnSave": true,
   "cSpell.words": [
     "bunx",
@@ -21,12 +20,11 @@
     "**/*.code-search": true,
     "**/node_modules": true
   },
-  "editor.defaultFormatter": "biomejs.biome",
-  "editor.codeActionsOnSave": {
-    "source.organizeImports.biome": "explicit",
-    "source.fixAll.biome": "explicit"
+  // `bun fmt` has no VS Code extension, and the built-in formatter disagrees with it.
+  // The pre-commit hook and `bun lint-fix` format these files.
+  "[javascript][typescript][typescriptreact][json][jsonc]": {
+    "editor.formatOnSave": false
   },
-  "biome.enabled": true,
   "prettier.enable": false,
   "js/ts.tsdk.path": "node_modules/typescript/lib",
   "js/ts.tsdk.promptToUseWorkspaceVersion": true

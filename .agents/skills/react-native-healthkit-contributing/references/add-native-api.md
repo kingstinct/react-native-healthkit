@@ -87,7 +87,7 @@ class CoreModule: HybridCoreModuleSpec {
    `HealthkitModule` is typed as `Omit<typeof ReactNativeHealthkit, 'default'>`, so forgetting this is a `bun typecheck` error.
 3. **Hooks** (optional) go in `src/hooks/useX.ts`. They are exported from `healthkit.ios.ts` and stubbed in `healthkit.ts`.
    - Keep callbacks in refs (see `useSubscribeToChanges`) so inline callbacks don't resubscribe.
-   - Satisfy Biome's `useExhaustiveDependencies`.
+   - Satisfy the `react-hooks/exhaustive-deps` lint rule.
 4. **`src/test-setup.ts`**: add `getEarliestAuthorizedSampleDates: jest.fn()` to `mockModule`, so every hybrid object mock has it.
 5. **Example app (recommended):** exercise it in `apps/example/app/(tabs)/…`. If it's worth guarding end-to-end, add a scenario in `apps/example/contracts/scenarios.ts`.
 

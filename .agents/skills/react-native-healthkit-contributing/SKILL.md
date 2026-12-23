@@ -51,10 +51,10 @@ apps/example             Expo Router app (prebuild → ios/RNHealthKit.xcworkspa
 
 ## Conventions
 
-- **TypeScript:** Biome with single quotes, no semicolons and 2-space indent. `useExhaustiveDependencies` and `useHookAtTopLevel` are errors. `bun lint-fix` autofixes.
+- **TypeScript:** Bun's built-in linter and formatter (`[lint]` and `[fmt]` in `bunfig.toml`, needs the Bun version in `.bun-version`) with single quotes, no semicolons and 2-space indent. `react-hooks/exhaustive-deps` and `react-hooks/rules-of-hooks` are errors. `bun lint-fix` autofixes and formats.
 - **Swift:**
   - Async natives return `Promise.async { ... }`.
   - Throw or warn with each package's `ios/Helpers.swift` helpers (`runtimeErrorWithPrefix`, `warnWithPrefix`).
   - HealthKit raises Objective-C exceptions (for example on a bad unit string or invalid statistics options), and Swift can't catch those. Wrap such calls with core's `runCatchingObjCExceptions { }`, and parse unit strings with `parseUnitStringSafe(_:)` rather than `HKUnit(from:)`.
   - Gate new-SDK symbols with `#if compiler(>=X)` **and** `#available(iOS N, *)` (see add-native-api).
-- **Commits:** Conventional commits (commitlint runs in husky `commit-msg`). `pre-commit` runs lint-staged (biome and swiftlint --fix). `pre-push` runs `bun run test && bun run typecheck`.
+- **Commits:** Conventional commits (commitlint runs in husky `commit-msg`). `pre-commit` runs lint-staged (bun lint, bun fmt and swiftlint --fix). `pre-push` runs `bun run test && bun run typecheck`.

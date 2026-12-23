@@ -1,4 +1,3 @@
-import { Platform } from 'react-native'
 import useHealthkitAuthorization from './hooks/useHealthkitAuthorization'
 import { useIsHealthDataAvailable } from './hooks/useIsHealthDataAvailable'
 import useMostRecentCategorySample from './hooks/useMostRecentCategorySample'
@@ -56,9 +55,6 @@ import { subscribeToQuantitySamples } from './utils/subscribeToQuantitySamples'
 
 export * from './types'
 
-const currentMajorVersionIOS =
-  Platform.OS === 'ios' ? Number.parseInt(Platform.Version, 10) : 0
-
 /**
  * Quantity types that are not available before iOS 17
  */
@@ -108,9 +104,8 @@ export type AvailableQuantityTypesIOS17Plus = QuantityTypeIdentifier
  * @param majorVersionIOS - iOS major version number (defaults to current iOS version)
  * @returns Available quantity types for the given iOS version
  */
-export type AvailableQuantityTypes<
-  T extends number = typeof currentMajorVersionIOS,
-> = T extends 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25
+export type AvailableQuantityTypes<T extends number = number> = T extends
+  17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25
   ? AvailableQuantityTypesIOS17Plus
   : AvailableQuantityTypesBeforeIOS17
 

@@ -148,7 +148,7 @@ export default function QuantitiesScreen() {
             options={PICKER_OPTIONS}
             selectedIndex={PICKER_OPTIONS.indexOf(selectedOption)}
             onOptionSelected={({ nativeEvent: { index } }) => {
-              // biome-ignore lint/style/noNonNullAssertion: index is always valid
+              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- index is always valid
               setSelectedOption(PICKER_OPTIONS[index]!)
             }}
             variant="segmented"

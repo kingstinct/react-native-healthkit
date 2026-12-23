@@ -1412,7 +1412,7 @@ export function renderGeneratedTypescript(schema: HealthkitSchema): string {
         undefined,
         FACTORY.createNamedImports([
           FACTORY.createImportSpecifier(
-            true,
+            false,
             undefined,
             FACTORY.createIdentifier('Quantity'),
           ),
@@ -1440,7 +1440,7 @@ export function renderGeneratedTypescript(schema: HealthkitSchema): string {
             'TimeUnit',
           ].map((name) =>
             FACTORY.createImportSpecifier(
-              true,
+              false,
               undefined,
               FACTORY.createIdentifier(name),
             ),

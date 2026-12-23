@@ -1,2 +1,131 @@
 [install]
 minPackageAge = 259200 # 3 days in seconds
+
+[fmt]
+semi = false
+singleQuote = true
+ignorePatterns = [
+  # Only JavaScript, TypeScript and JSON are formatted
+  "*.md",
+  "*.yml",
+  "*.toml",
+  ".watchmanconfig",
+  "docs/",
+  "ios/",
+  "/packages/*/app.plugin.js",
+  "/apps/example/expo-env.d.ts",
+  "/.vscode/",
+  "/.claude/",
+]
+
+[fmt.sortImports]
+groups = ["builtin", "external", ["internal", "subpath"], ["parent", "sibling", "index"], "style", "unknown"]
+newlinesBetween = false
+partitionByNewline = true
+
+[lint]
+ignorePatterns = [
+  "docs/",
+  "ios/",
+  "/packages/*/app.plugin.js",
+  "/apps/example/expo-env.d.ts",
+  "/.vscode/",
+  "/.claude/",
+]
+
+[lint.rules]
+# React hooks
+"react-hooks/rules-of-hooks" = "error"
+"react-hooks/exhaustive-deps" = "error"
+# Also reports dependencies that the effect does not use
+"react-hooks/exhaustive-effect-dependencies" = "error"
+
+# Likely bugs. Bun reports some of these as warnings by default, or not at all.
+"@typescript-eslint/ban-ts-comment" = "warn"
+"@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+"@typescript-eslint/no-non-null-asserted-optional-chain" = "error"
+"@typescript-eslint/no-unsafe-declaration-merging" = "error"
+"@typescript-eslint/no-use-before-define" = ["error", { functions = false, classes = false, variables = false }]
+"@typescript-eslint/prefer-namespace-keyword" = "error"
+"array-callback-return" = ["error", { checkForEach = true }]
+"eqeqeq" = ["error", "always", { null = "ignore" }]
+"no-case-declarations" = "error"
+"no-cond-assign" = ["error", "always"]
+"no-constant-condition" = "error"
+"no-constructor-return" = "error"
+"no-control-regex" = "error"
+"no-empty-character-class" = "error"
+"no-empty-pattern" = "error"
+"no-eval" = "error"
+"no-global-assign" = "error"
+"no-inner-declarations" = ["error", "both"]
+"no-label-var" = "error"
+"no-nonoctal-decimal-escape" = "error"
+"no-redeclare" = "error"
+"no-return-assign" = ["error", "always"]
+"no-self-assign" = "error"
+"no-self-compare" = "error"
+"no-shadow-restricted-names" = "error"
+"no-unreachable" = "error"
+"no-unsafe-negation" = "error"
+"oxc/bad-min-max-func" = "error"
+"oxc/misrefactored-assign-op" = "error"
+"react/jsx-no-comment-textnodes" = "error"
+"react/jsx-no-duplicate-props" = "error"
+"react/jsx-no-target-blank" = "error"
+"react/no-array-index-key" = "error"
+"react/no-children-prop" = "error"
+"react/no-danger" = "error"
+"react/no-danger-with-children" = "error"
+"react/no-render-return-value" = "error"
+"react/void-dom-elements-no-children" = "error"
+"require-yield" = "error"
+"unicorn/new-for-builtins" = "error"
+"unicorn/no-thenable" = "error"
+
+# Style and simplifications
+"@typescript-eslint/adjacent-overload-signatures" = "warn"
+"@typescript-eslint/consistent-type-imports" = ["warn", { disallowTypeAnnotations = false }]
+"@typescript-eslint/no-invalid-void-type" = "warn"
+"@typescript-eslint/no-non-null-assertion" = "warn"
+"@typescript-eslint/no-useless-constructor" = "warn"
+"@typescript-eslint/no-useless-empty-export" = "warn"
+"@typescript-eslint/prefer-function-type" = "warn"
+"@typescript-eslint/prefer-literal-enum-member" = "warn"
+"@typescript-eslint/prefer-optional-chain" = "warn"
+"default-case-last" = "warn"
+"dot-notation" = "warn"
+"no-extra-label" = "warn"
+"no-labels" = ["warn", { allowLoop = true }]
+"no-lone-blocks" = "warn"
+"no-octal-escape" = "warn"
+"no-sequences" = ["warn", { allowInParentheses = false }]
+"no-template-curly-in-string" = "warn"
+"no-undef-init" = "warn"
+"no-unneeded-ternary" = "warn"
+"no-useless-rename" = "warn"
+"oxc/approx-constant" = "warn"
+"oxc/no-accumulating-spread" = "warn"
+"oxc/no-const-enum" = "warn"
+"prefer-arrow-callback" = "warn"
+"prefer-exponentiation-operator" = "warn"
+"prefer-numeric-literals" = "warn"
+"prefer-regex-literals" = "warn"
+"prefer-template" = "warn"
+"radix" = "warn"
+"react/jsx-no-useless-fragment" = "warn"
+"unicorn/no-document-cookie" = "warn"
+"unicorn/no-instanceof-builtins" = "warn"
+"unicorn/no-static-only-class" = "warn"
+"unicorn/no-useless-switch-case" = "warn"
+"unicorn/prefer-array-flat" = "warn"
+"unicorn/prefer-array-flat-map" = "warn"
+"unicorn/prefer-array-index-of" = "warn"
+"unicorn/prefer-date-now" = "warn"
+"unicorn/prefer-node-protocol" = "warn"
+"unicorn/prefer-number-properties" = ["warn", { checkNaN = false }]
+
+[[lint.overrides]]
+# HealthKit gives some enum cases the same raw value
+files = ["packages/react-native-healthkit/src/generated/**"]
+rules = { "@typescript-eslint/no-duplicate-enum-values" = "off" }
