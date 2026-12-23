@@ -102,6 +102,7 @@ export type QuantityTypeIdentifierWriteable =
   | 'HKQuantityTypeIdentifierHeartRateVariabilityRMSSD'
   | 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
   | 'HKQuantityTypeIdentifierHeight'
+  | 'HKQuantityTypeIdentifierHipCircumference'
   | 'HKQuantityTypeIdentifierInhalerUsage'
   | 'HKQuantityTypeIdentifierInsulinDelivery'
   | 'HKQuantityTypeIdentifierLeanBodyMass'
@@ -303,6 +304,7 @@ export const QUANTITY_IDENTIFIER_IOS_AVAILABILITY = {
   HKQuantityTypeIdentifierHeartRateVariabilityRMSSD: '27.0',
   HKQuantityTypeIdentifierHeartRateVariabilitySDNN: '11.0',
   HKQuantityTypeIdentifierHeight: '8.0',
+  HKQuantityTypeIdentifierHipCircumference: '27.3',
   HKQuantityTypeIdentifierInhalerUsage: '8.0',
   HKQuantityTypeIdentifierInsulinDelivery: '11.0',
   HKQuantityTypeIdentifierLeanBodyMass: '8.0',
@@ -500,6 +502,7 @@ export const QUANTITY_IDENTIFIER_CANONICAL_UNITS = {
   HKQuantityTypeIdentifierHeartRateVariabilityRMSSD: 'ms',
   HKQuantityTypeIdentifierHeartRateVariabilitySDNN: 'ms',
   HKQuantityTypeIdentifierHeight: 'm',
+  HKQuantityTypeIdentifierHipCircumference: 'm',
   HKQuantityTypeIdentifierInhalerUsage: 'count',
   HKQuantityTypeIdentifierInsulinDelivery: 'IU',
   HKQuantityTypeIdentifierLeanBodyMass: 'kg',
@@ -1274,6 +1277,7 @@ export interface QuantityUnitByIdentifierMap {
   readonly HKQuantityTypeIdentifierHeartRateVariabilityRMSSD: string
   readonly HKQuantityTypeIdentifierHeartRateVariabilitySDNN: string
   readonly HKQuantityTypeIdentifierHeight: LengthUnit
+  readonly HKQuantityTypeIdentifierHipCircumference: LengthUnit
   readonly HKQuantityTypeIdentifierInhalerUsage: 'count'
   readonly HKQuantityTypeIdentifierInsulinDelivery: 'IU'
   readonly HKQuantityTypeIdentifierLeanBodyMass: MassUnit
