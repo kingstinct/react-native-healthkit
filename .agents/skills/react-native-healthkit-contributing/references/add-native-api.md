@@ -24,7 +24,7 @@ export interface CoreModule extends HybridObject<{ ios: 'swift' }> {
 ```
 
 - Keep names and argument order close to HealthKit.
-- Use `Date` for dates, string literal unions for identifiers, and `AnyMap` for metadata.
+- Use `Date` for dates, string literal unions for identifiers, and `AnyMetadata` (from `@react-native-healthkit/core`, the alias for Nitro's `AnyMap`) for metadata.
 - Types are limited to what Nitro supports: primitives, `Date`, arrays, `Record`, interfaces, enums, unions of string literals, `Promise`, functions and other HybridObjects.
 - Loosely typed natives can get a **typed** overlay interface (e.g. `QuantityTypeModuleTyped`, which narrows `unit`, `metadata` and category `value` by identifier generic). It is applied with an `as` cast in `src/modules.ts`.
 - **New module only:** add it to `nitro.json` → `autolinking` (`"FooModule": { "swift": "FooModule" }`) and create it in `src/modules.ts`: `NitroModules.createHybridObject<FooModule>('FooModule')`.
@@ -72,7 +72,7 @@ class CoreModule: HybridCoreModuleSpec {
   - identifier → type: `TypeIdentifiers.swift`
   - filter → `NSPredicate`: `Predicates.swift`, plus `PredicateHelpers.swift` in the package
   - anchors: `Anchors.swift`
-  - metadata (de)serialization: `MetadataSerialization.swift`
+  - metadata serialization: `MetadataSerialization.swift`; to and from Nitro's `AnyMap`: `AnyMapConversion.swift` in the package (`anyMapFromMetadata`, `anyMapToDictionary`)
   - Objective-C exception safety: `runCatchingObjCExceptions`, `parseUnitStringSafe`
 - Returning native objects that need follow-up calls? Make them a HybridObject proxy like `WorkoutProxy`, and report `memorySize`. Otherwise return plain structs.
 - Run `bun run swiftlint` (config: `.swiftlint.yml`).

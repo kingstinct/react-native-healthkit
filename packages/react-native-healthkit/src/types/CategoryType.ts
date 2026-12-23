@@ -1,4 +1,4 @@
-import type { AnyMap } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
 import type {
   CategoryTypedMetadataForIdentifierGenerated,
   CategoryValueForIdentifierGenerated,
@@ -105,7 +105,7 @@ export interface CategorySampleForSaving {
   readonly end: Date
   readonly categoryType: CategoryTypeIdentifier
   readonly value: CategoryValueForIdentifier
-  readonly metadata: AnyMap
+  readonly metadata: AnyMetadata
   readonly sourceRevision?: SourceRevision
 }
 

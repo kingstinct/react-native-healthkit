@@ -1,4 +1,5 @@
-import type { AnyMap, HybridObject } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
+import type { HybridObject } from 'react-native-nitro-modules'
 import type { InterfaceAssertion } from '../types/InterfaceVerification'
 import type {
   MetadataForQuantityIdentifier,
@@ -42,7 +43,7 @@ export interface QuantityTypeModule extends HybridObject<{ ios: 'swift' }> {
     value: number,
     start: Date,
     end: Date,
-    metadata?: AnyMap,
+    metadata?: AnyMetadata,
   ): Promise<QuantitySample | undefined>
 
   queryQuantitySamples(

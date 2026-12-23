@@ -1,4 +1,4 @@
-import type { AnyMap } from 'react-native-nitro-modules'
+import type { AnyMetadata } from '@react-native-healthkit/core'
 import type {
   WorkoutEventTypedMetadata,
   WorkoutTypedMetadata,
@@ -23,7 +23,7 @@ export interface WorkoutEvent {
   readonly type: WorkoutEventType
   readonly startDate: Date
   readonly endDate: Date
-  readonly metadata?: AnyMap
+  readonly metadata?: AnyMetadata
 }
 
 export type WorkoutEventTyped = WithOptionalTypedMetadata<
@@ -135,7 +135,7 @@ export interface WorkoutSample extends Omit<BaseSample, 'metadata'> {
   readonly totalFlightsClimbed?: Quantity
   readonly events?: readonly WorkoutEvent[]
   readonly activities?: readonly WorkoutActivity[]
-  readonly metadata: AnyMap
+  readonly metadata: AnyMetadata
 }
 
 export type WorkoutSampleTyped = WithTypedMetadata<

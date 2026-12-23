@@ -2,19 +2,29 @@
 //  MetadataSerialization.swift
 //  ReactNativeHealthkitCore
 //
-//  Converts HealthKit metadata dictionaries into the Nitro AnyMap that crosses
-//  the bridge.
+//  Converts HealthKit metadata dictionaries into plain Swift values. Each
+//  package turns those into its bridge's untyped map (see AnyMapConversion.swift).
 //
 
 import Foundation
 import HealthKit
-import NitroModules
 
 private let metadataDateFormatter: ISO8601DateFormatter = {
   let formatter = ISO8601DateFormatter()
   formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
   return formatter
 }()
+
+/// A metadata value that can cross the bridge.
+public indirect enum MetadataValue: Equatable, Sendable {
+  case null
+  case bool(Bool)
+  case number(Double)
+  case int64(Int64)
+  case string(String)
+  case array([MetadataValue])
+  case object([String: MetadataValue])
+}
 
 /// Package-specific knowledge about metadata values.
 public struct MetadataSerializationOptions {
@@ -23,12 +33,12 @@ public struct MetadataSerializationOptions {
   /// NSNumber values under these keys are numbers even when stored as CFBoolean.
   public var isNumericKey: (String) -> Bool
   /// How to represent an `HKQuantity` value; nil drops the key.
-  public var serializeQuantity: (HKQuantity) -> AnyValue?
+  public var serializeQuantity: (HKQuantity) -> MetadataValue?
 
   public init(
     isBooleanKey: @escaping (String) -> Bool = { _ in false },
     isNumericKey: @escaping (String) -> Bool = { _ in false },
-    serializeQuantity: @escaping (HKQuantity) -> AnyValue? = { .string($0.description) }
+    serializeQuantity: @escaping (HKQuantity) -> MetadataValue? = { .string($0.description) }
   ) {
     self.isBooleanKey = isBooleanKey
     self.isNumericKey = isNumericKey
@@ -40,8 +50,8 @@ public struct MetadataSerializationOptions {
 
 public func serializeMetadata(
   _ metadata: [String: Any]?, options: MetadataSerializationOptions
-) -> AnyMap {
-  let serialized = AnyMap()
+) -> [String: MetadataValue] {
+  var serialized = [String: MetadataValue]()
   guard let metadata = metadata else {
     return serialized
   }
@@ -49,36 +59,36 @@ public func serializeMetadata(
   for (key, value) in metadata {
     if let number = value as? NSNumber {
       if options.isBooleanKey(key) {
-        serialized.setBoolean(key: key, value: number.boolValue)
+        serialized[key] = .bool(number.boolValue)
       } else if options.isNumericKey(key) {
-        serialized.setDouble(key: key, value: number.doubleValue)
+        serialized[key] = .number(number.doubleValue)
       } else if CFGetTypeID(number) == CFBooleanGetTypeID() {
-        serialized.setBoolean(key: key, value: number.boolValue)
+        serialized[key] = .bool(number.boolValue)
       } else {
-        serialized.setDouble(key: key, value: number.doubleValue)
+        serialized[key] = .number(number.doubleValue)
       }
       continue
     }
 
     if let string = value as? String {
-      serialized.setString(key: key, value: string)
+      serialized[key] = .string(string)
       continue
     }
 
     if let date = value as? Date {
-      serialized.setString(key: key, value: metadataDateFormatter.string(from: date))
+      serialized[key] = .string(metadataDateFormatter.string(from: date))
       continue
     }
 
     if let quantity = value as? HKQuantity {
       if let quantityValue = options.serializeQuantity(quantity) {
-        setAnyValue(serialized, key: key, value: quantityValue)
+        serialized[key] = quantityValue
       }
       continue
     }
 
-    if let dict = value as? [String: AnyValue] {
-      serialized.setObject(key: key, value: dict)
+    if let dict = value as? [String: MetadataValue] {
+      serialized[key] = .object(dict)
       continue
     }
 
@@ -91,25 +101,6 @@ public func serializeMetadata(
   }
 
   return serialized
-}
-
-private func setAnyValue(_ map: AnyMap, key: String, value: AnyValue) {
-  switch value {
-  case .null:
-    map.setNull(key: key)
-  case .number(let number):
-    map.setDouble(key: key, value: number)
-  case .bool(let bool):
-    map.setBoolean(key: key, value: bool)
-  case .int64(let int64):
-    map.setInt64(key: key, value: int64)
-  case .string(let string):
-    map.setString(key: key, value: string)
-  case .array(let array):
-    map.setArray(key: key, value: array)
-  case .object(let object):
-    map.setObject(key: key, value: object)
-  }
 }
 
 public func serializeOperatingSystemVersion(_ version: OperatingSystemVersion) -> String {

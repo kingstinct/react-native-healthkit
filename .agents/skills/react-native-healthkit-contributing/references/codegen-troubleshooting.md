@@ -11,7 +11,7 @@
 | `app.plugin.js` missing on pack or publish | `prepack` guard | `bun run build:plugin` in the package |
 | Swift: a symbol like `HKQuantityTypeIdentifier.heartRateVariabilityRMSSD` is not found on older Xcode | New-SDK symbol not compile-guarded | Wrap it in `#if compiler(>=6.4)` (Xcode 27) / `>=6.2` (Xcode 26) plus `#available` |
 | `check:generated` diff in CI but not locally | Generated with an older SDK locally | Regenerate with the Xcode version CI uses for `verify-generated` (newest) |
-| C++ interop errors from core's generated Swift header | Core Swift must not expose C++ thunks | Core's podspec sets `-clang-header-expose-decls=has-expose-attr`; keep it, and keep core APIs plain Swift and `public` |
+| C++ interop errors from core's generated Swift header | Core Swift must not expose C++ thunks | Core builds without C++ interop, so the header has none. Don't import NitroModules or set `SWIFT_OBJC_INTEROP_MODE` there; keep core APIs plain Swift and `public` |
 | Hook tests fail with `undefined is not a function` for a new native method | `mockModule` in `src/test-setup.ts` lacks it | Add a `jest.fn()` for it |
 | App crashes on querying a type that works in the example | Missing `requestAuthorization`, or the type isn't available on that iOS version | Request auth first; gate with `isObjectTypeAvailable` |
 

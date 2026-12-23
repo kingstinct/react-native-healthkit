@@ -1,10 +1,10 @@
 import type {
+  AnyMetadata,
   BaseObject,
   BaseSample,
   DeletedSample,
   SampleType,
 } from '@react-native-healthkit/core'
-import type { AnyMap } from 'react-native-nitro-modules'
 import type {
   KnownObjectMetadata,
   KnownSampleMetadata,
@@ -63,19 +63,19 @@ export type SampleTypeIdentifierWriteable =
   | typeof WorkoutRouteTypeIdentifier
   | typeof WorkoutTypeIdentifier
 
-export type MetadataWithUnknown<T extends object> = AnyMap & T
-export type GenericMetadata = AnyMap & KnownObjectMetadata
+export type MetadataWithUnknown<T extends object> = AnyMetadata & T
+export type GenericMetadata = AnyMetadata & KnownObjectMetadata
 export type WithTypedMetadata<T, TMetadata extends object> = Omit<
   T,
   'metadata'
 > & {
-  readonly metadata: AnyMap & TMetadata
+  readonly metadata: AnyMetadata & TMetadata
 }
 export type WithOptionalTypedMetadata<T, TMetadata extends object> = Omit<
   T,
   'metadata'
 > & {
-  readonly metadata?: AnyMap & TMetadata
+  readonly metadata?: AnyMetadata & TMetadata
 }
 export type BaseObjectTyped<TMetadata extends object = KnownObjectMetadata> =
   WithTypedMetadata<BaseObject, TMetadata>

@@ -8,9 +8,8 @@
 /// right after `application(_:didFinishLaunchingWithOptions:)` returns and
 /// before the run loop continues, so observer queries are still registered
 /// during launch as HealthKit background delivery requires. The manager is
-/// looked up by name at runtime: importing this pod's Swift module from the
-/// app's AppDelegate would drag NitroModules' C++ headers into a target
-/// compiled without C++ interop and fail to build.
+/// looked up by name at runtime: the Swift sources import this folder's module,
+/// so importing theirs back would be a cycle once the two are separate targets.
 @interface HealthKitBackgroundLaunchHook : NSObject
 @end
 
