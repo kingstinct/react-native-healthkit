@@ -8,8 +8,7 @@ import type {
 } from '../types/Workouts'
 
 export interface WorkoutProxy
-  extends HybridObject<{ ios: 'swift' }>,
-    WorkoutSample {
+  extends HybridObject<{ ios: 'swift' }>, WorkoutSample {
   toJSON(key?: string): WorkoutSample
   saveWorkoutRoute(locations: readonly LocationForSaving[]): Promise<boolean>
   getWorkoutPlan(): Promise<WorkoutPlan | undefined>

@@ -6,8 +6,9 @@ import type {
   ElectrocardiogramSamplesWithAnchorResponse,
 } from '../types/ElectrocardiogramSample'
 
-export interface ElectrocardiogramModule
-  extends HybridObject<{ ios: 'swift' }> {
+export interface ElectrocardiogramModule extends HybridObject<{
+  ios: 'swift'
+}> {
   queryElectrocardiogramSamples(
     options: ECGQueryOptionsWithSortOrder,
   ): Promise<readonly ElectrocardiogramSample[]>

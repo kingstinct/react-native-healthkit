@@ -16,24 +16,10 @@ export type MetricPrefix =
   | 'f'
 
 export type UnitMetric =
-  | 'g'
-  | 'J'
-  | 'K'
-  | 'l'
-  | 'm'
-  | 'Pa'
-  | 's'
-  | 'S'
-  | 'Hz'
-  | 'V'
+  'g' | 'J' | 'K' | 'l' | 'm' | 'Pa' | 's' | 'S' | 'Hz' | 'V'
 
 export type Units =
-  | 'dBHL'
-  | 'dBASPL'
-  | '%'
-  | 'count'
-  | 'IU'
-  | 'appleEffortScore'
+  'dBHL' | 'dBASPL' | '%' | 'count' | 'IU' | 'appleEffortScore'
 
 export type MeterUnit<Prefix extends MetricPrefix> = `${Prefix}m`
 export type LiterUnit<Prefix extends MetricPrefix> = `${Prefix}l`

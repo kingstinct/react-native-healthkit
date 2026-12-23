@@ -29,8 +29,10 @@ export interface QueryStatisticsResponse {
   readonly sources: readonly Source[]
 }
 
-export interface QueryStatisticsResponseFromSingleSource
-  extends Omit<QueryStatisticsResponse, 'sources'> {
+export interface QueryStatisticsResponseFromSingleSource extends Omit<
+  QueryStatisticsResponse,
+  'sources'
+> {
   readonly source: Source
 }
 
@@ -73,8 +75,7 @@ export interface StatisticsQueryOptions<TUnit extends string = string> {
   unit?: TUnit
 }
 
-export interface StatisticsQueryOptionsWithStringUnit
-  extends StatisticsQueryOptions<string> {}
+export interface StatisticsQueryOptionsWithStringUnit extends StatisticsQueryOptions<string> {}
 
 /**
  * @see {@link https://developer.apple.com/documentation/healthkit/hkstatisticsoptions Apple Docs }

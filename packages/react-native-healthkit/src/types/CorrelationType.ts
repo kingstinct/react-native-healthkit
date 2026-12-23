@@ -7,8 +7,7 @@ import type { BaseSample, DeletedSample, WithTypedMetadata } from './Shared'
  * @see {@link https://developer.apple.com/documentation/healthkit/hkcorrelationtypeidentifier Apple Docs }
  */
 export type CorrelationTypeIdentifier =
-  | 'HKCorrelationTypeIdentifierBloodPressure'
-  | 'HKCorrelationTypeIdentifierFood'
+  'HKCorrelationTypeIdentifierBloodPressure' | 'HKCorrelationTypeIdentifierFood'
 
 type CorrelationObject = CategorySample | QuantitySample
 

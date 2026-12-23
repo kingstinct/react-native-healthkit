@@ -4,6 +4,7 @@ import type {
   CategoryValueForIdentifierGenerated,
 } from '../generated/healthkit.generated'
 import {
+  CategoryValue as CategoryValueNotApplicable,
   CategoryValueAppetiteChanges,
   CategoryValueAppleStandHour,
   CategoryValueAppleWalkingSteadinessEvent,
@@ -13,7 +14,6 @@ import {
   CategoryValueHeadphoneAudioExposureEvent,
   CategoryValueLowCardioFitnessEvent,
   CategoryValueMenstrualFlow,
-  CategoryValue as CategoryValueNotApplicable,
   CategoryValueOvulationTestResult,
   CategoryValuePregnancyTestResult,
   CategoryValuePresence,
@@ -97,8 +97,7 @@ export type CategoryTypeSeverityIdentifier =
   | 'HKCategoryTypeIdentifierWheezing'
 
 export type CategoryValue =
-  | CategoryValueForIdentifierGenerated<CategoryTypeIdentifier>
-  | number
+  CategoryValueForIdentifierGenerated<CategoryTypeIdentifier> | number
 
 export interface CategorySampleForSaving {
   readonly start: Date

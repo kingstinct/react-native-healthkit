@@ -11,7 +11,7 @@ import {
   subscribeToChanges,
 } from '@kingstinct/react-native-healthkit'
 import { subscribeToQuantitySamples } from '@kingstinct/react-native-healthkit/utils/subscribeToQuantitySamples'
-import { ImpactFeedbackStyle, impactAsync } from 'expo-haptics'
+import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics'
 import { scheduleNotificationAsync } from 'expo-notifications'
 import { getDefaultStore } from 'jotai'
 import { AppState } from 'react-native'

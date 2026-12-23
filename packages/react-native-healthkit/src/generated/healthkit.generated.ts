@@ -140,8 +140,7 @@ export type QuantityTypeIdentifierWriteable =
   | 'HKQuantityTypeIdentifierWaterTemperature'
   | 'HKQuantityTypeIdentifierWorkoutEffortScore'
 export type QuantityTypeIdentifier =
-  | QuantityTypeIdentifierReadOnly
-  | QuantityTypeIdentifierWriteable
+  QuantityTypeIdentifierReadOnly | QuantityTypeIdentifierWriteable
 export type CategoryTypeIdentifierReadOnly =
   | 'HKCategoryTypeIdentifierAppleStandHour'
   | 'HKCategoryTypeIdentifierHeadphoneAudioExposureEvent'
@@ -217,8 +216,7 @@ export type CategoryTypeIdentifierWriteable =
   | 'HKCategoryTypeIdentifierVomiting'
   | 'HKCategoryTypeIdentifierWheezing'
 export type CategoryTypeIdentifier =
-  | CategoryTypeIdentifierReadOnly
-  | CategoryTypeIdentifierWriteable
+  CategoryTypeIdentifierReadOnly | CategoryTypeIdentifierWriteable
 export const QUANTITY_IDENTIFIER_IOS_AVAILABILITY = {
   HKQuantityTypeIdentifierActiveEnergyBurned: '8.0',
   HKQuantityTypeIdentifierAppleExerciseTime: '9.3',

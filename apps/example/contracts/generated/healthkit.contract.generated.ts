@@ -8,11 +8,7 @@ import type { QuantityTypeIdentifier } from '@kingstinct/react-native-healthkit/
 import { z } from 'zod'
 
 export type ContractMetadataValueKind =
-  | 'string'
-  | 'boolean'
-  | 'number'
-  | 'quantity'
-  | 'enum'
+  'string' | 'boolean' | 'number' | 'quantity' | 'enum'
 
 export const KNOWN_OBJECT_METADATA_KIND_BY_KEY = {
   HKDeviceManufacturerName: 'string',

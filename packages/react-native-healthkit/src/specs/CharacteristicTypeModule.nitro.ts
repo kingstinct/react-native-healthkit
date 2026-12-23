@@ -6,8 +6,9 @@ import type {
   WheelchairUse,
 } from '../types/Characteristics'
 
-export interface CharacteristicTypeModule
-  extends HybridObject<{ ios: 'swift' }> {
+export interface CharacteristicTypeModule extends HybridObject<{
+  ios: 'swift'
+}> {
   getBloodType(): BloodType
   getDateOfBirth(): Date | undefined
   getBiologicalSex(): BiologicalSex
