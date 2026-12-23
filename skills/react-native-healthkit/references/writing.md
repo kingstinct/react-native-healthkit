@@ -68,7 +68,7 @@ Both are covered in [workouts-and-other-types.md](workouts-and-other-types.md).
 - Built-in keys use the **serialized** HealthKit string, which differs from Apple's Swift constant name: write `HKExternalUUID`, not `HKMetadataKeyExternalUUID`. Drop the `MetadataKey` part.
 - Enum-valued keys have exported enums, e.g. `HKInsulinDeliveryReason: InsulinDeliveryReason.basal`.
 - Values can be `string | number | boolean | Date`, or a `Quantity` (`{ unit, quantity }`) for quantity-valued keys. Metadata crosses to native as JSON, so a `Date` is stored as an ISO string.
-- `NaN` and `Infinity` reject, because JSON would silently turn them into `null`. Keys with a `null` or `undefined` value are left out.
+- `NaN`, `Infinity` and an invalid `Date` reject, at any depth, because JSON would silently turn them into `null`. Keys with a `null` or `undefined` value are left out.
 - **Avoid duplicates when re-syncing** from your own backend: set `HKSyncIdentifier` (your stable id) together with `HKSyncVersion` (an increasing number). HealthKit then replaces the older version instead of inserting a duplicate.
 
 ## Deleting

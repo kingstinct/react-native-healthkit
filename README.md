@@ -209,7 +209,10 @@ Other tips for keeping memory in check when working with large datasets:
 
 The JavaScript API is the same, but the native side moved to Nitro v1 and Swift Package Manager. See [Requirements](#requirements) before upgrading. Some behaviour at the edges changed:
 - An invalid `Date` (`new Date(NaN)`) now rejects with an error that names the argument. It used to be read as an arbitrary date.
-- `NaN` and `Infinity` as metadata values now reject when saving, because metadata crosses to native as JSON. Should HealthKit hold such a value, it is read as `null`.
+- Methods that return a Promise and take a date, a filter or metadata now reject when such an argument has the wrong type. They used to throw before returning a Promise. With `await` there is no difference; with `.catch()` the error now arrives there.
+- `NaN`, `Infinity` and an invalid `Date` in metadata now reject when saving, at any depth, because metadata crosses to native as JSON. Should HealthKit hold such a value, it is read as `null`.
+- A `Date` in metadata is saved as an ISO string.
+- Some dates used to come back one millisecond early because of rounding. They no longer do.
 - Native objects such as workouts and sources no longer have the `name` property Nitro used to add to them. The `name` of a source is unaffected.
 
 ## Migration to 9.0.0

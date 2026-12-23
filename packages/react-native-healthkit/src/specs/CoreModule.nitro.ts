@@ -57,7 +57,7 @@ export declare class CoreModule extends HybridObject {
    * before the JS bridge boots on subsequent cold launches.
    *
    * Requires the background-delivery entitlement (added by the config plugin
-   * unless `background: false`). No AppDelegate change is needed; the pod
+   * unless `background: false`). No AppDelegate change is needed; the package
    * registers the observers on UIApplicationDidFinishLaunchingNotification.
    */
   configureBackgroundTypes(

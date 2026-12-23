@@ -127,7 +127,7 @@ Filters support `uuid`, `uuids`, `date`, `metadata` and `fhirResourceType`, comb
 
 ## Background delivery
 
-To be woken when clinical records change while the app is terminated, HealthKit needs an observer query registered at launch. Configure the types once from JS and the package re-registers them natively on every cold start. No AppDelegate change is needed: the pod hooks `UIApplicationDidFinishLaunchingNotification` itself. Pass `background: false` to the config plugin to skip the entitlement:
+To be woken when clinical records change while the app is terminated, HealthKit needs an observer query registered at launch. Configure the types once from JS and the package re-registers them natively on every cold start. No AppDelegate change is needed: the package hooks `UIApplicationDidFinishLaunchingNotification` itself. Pass `background: false` to the config plugin to skip the entitlement:
 
 ```ts
 await configureBackgroundTypes(
