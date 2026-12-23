@@ -8,7 +8,6 @@
 
 import Foundation
 import HealthKit
-import NitroModules
 
 /// One store for all packages. HKHealthStore instances are interchangeable, and
 /// sharing one keeps authorization, queries and background delivery together.
@@ -16,9 +15,25 @@ public let healthStore = HKHealthStore()
 
 public let coreLogPrefix = "[react-native-healthkit]"
 
-/// Wraps `message` in a Nitro `RuntimeError` so it reaches JS with the message intact.
+/// An error whose message reaches JS as is.
+///
+/// Nitro turns a Swift error into a JS one with `String(describing: error)`
+/// (`Error.toCpp()`), for synchronous throws and rejected promises alike, so
+/// `description` has to be exactly the message. `errorDescription` makes
+/// `localizedDescription` the same text.
+public struct HealthKitCoreError: LocalizedError, CustomStringConvertible {
+  public let message: String
+
+  public init(_ message: String) {
+    self.message = message
+  }
+
+  public var description: String { message }
+  public var errorDescription: String? { message }
+}
+
 public func makeRuntimeError(_ message: String, prefix: String = coreLogPrefix) -> Error {
-  return RuntimeError.error(withMessage: "\(prefix) \(message)")
+  return HealthKitCoreError("\(prefix) \(message)")
 }
 
 public func logWarning(_ message: String, prefix: String = coreLogPrefix) {

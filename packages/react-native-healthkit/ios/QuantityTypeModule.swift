@@ -261,31 +261,6 @@ func serializeStatisticsPerSource(gottenStats: HKStatistics, unit: HKUnit)
   return []
 }
 
-func getAnyMapValue(_ anyMap: AnyMap, key: String) -> Any? {
-  if anyMap.isBool(key: key) {
-    return anyMap.getBoolean(key: key)
-  }
-  if anyMap.isArray(key: key) {
-    return anyMap.getArray(key: key)
-  }
-  if anyMap.isDouble(key: key) {
-    return anyMap.getDouble(key: key)
-  }
-  if anyMap.isObject(key: key) {
-    return anyMap.getObject(key: key)
-  }
-  if anyMap.isString(key: key) {
-    return anyMap.getString(key: key)
-  }
-  if anyMap.isInt64(key: key) {
-    return anyMap.getInt64(key: key)
-  }
-  if anyMap.isNull(key: key) {
-    return nil
-  }
-  return nil
-}
-
 /// Handles HealthKit's `errorNoData` by resuming the continuation with a fallback value if provided,
 /// otherwise resumes with `nil` for Optional result types. For other errors, resumes by throwing.
 /// - Parameters:

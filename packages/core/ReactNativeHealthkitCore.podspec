@@ -27,32 +27,14 @@ Pod::Spec.new do |s|
   # import this module.
   s.private_header_files = "ios/**/*.h"
 
-  # No nitrogen-generated code here, but the Swift sources import NitroModules
-  # (AnyMap, RuntimeError), which is only importable with C++ interop on — the
-  # same flags nitrogen's autolinking sets on the packages that depend on this pod.
+  # Plain Swift and Objective-C: no Nitro, no C++ interop, no React Native. The
+  # packages that depend on this pod do the bridging.
   s.pod_target_xcconfig = {
-    # C++ compiler flags, mainly for folly.
-    "GCC_PREPROCESSOR_DEFINITIONS" => "$(inherited) FOLLY_NO_CONFIG FOLLY_CFG_NO_COROUTINES",
-    # Allow importing Objective-C headers in Swift without bridging header
-    "CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES" => "YES",
     # Makes ios/ObjC/module.modulemap (ReactNativeHealthkitCore_Private) importable from Swift
     "SWIFT_INCLUDE_PATHS" => "$(inherited) $(PODS_TARGET_SRCROOT)/ios/ObjC",
-    # Use C++ 20
-    "CLANG_CXX_LANGUAGE_STANDARD" => "c++20",
-    # Enables C++ <-> Swift interop (by default it's only ObjC)
-    "SWIFT_OBJC_INTEROP_MODE" => "objcxx",
-    # Enables stricter modular headers
+    # Lets the dependent pods import this one as a module
     "DEFINES_MODULE" => "YES",
-    # With C++ interop on, the generated -Swift.h header (part of this module's
-    # clang module, so dependents compile it) would contain C++ thunks for every
-    # public Swift function, and older toolchains (Xcode 26.6) fail on some of
-    # them. Only expose declarations marked @_expose(Cxx), i.e. none; the
-    # launch hook looks the manager up by name and needs no header.
-    "OTHER_SWIFT_FLAGS" => "$(inherited) -Xfrontend -clang-header-expose-decls=has-expose-attr",
   }
 
-  s.dependency 'NitroModules'
-  s.dependency 'React-jsi'
-  s.dependency 'React-callinvoker'
-  install_modules_dependencies(s)
+  s.frameworks = "HealthKit", "UIKit"
 end

@@ -207,11 +207,11 @@ func serializeUnknownQuantityTyped(quantity: HKQuantity?) -> Quantity? {
   return nil
 }
 
-func serializeUnknownQuantity(quantity: HKQuantity) -> [String: AnyValue]? {
+func serializeUnknownQuantity(quantity: HKQuantity) -> [String: MetadataValue]? {
   if let quantityTyped = serializeUnknownQuantityTyped(quantity: quantity) {
     return [
-      "quantity": AnyValue.number(quantityTyped.quantity),
-      "unit": AnyValue.string(quantityTyped.unit),
+      "quantity": MetadataValue.number(quantityTyped.quantity),
+      "unit": MetadataValue.string(quantityTyped.unit),
     ]
   }
 
@@ -230,7 +230,8 @@ private let metadataSerializationOptions = MetadataSerializationOptions(
 )
 
 func serializeMetadata(_ metadata: [String: Any]?) -> AnyMap {
-  return ReactNativeHealthkitCore.serializeMetadata(metadata, options: metadataSerializationOptions)
+  return anyMapFromMetadata(
+    ReactNativeHealthkitCore.serializeMetadata(metadata, options: metadataSerializationOptions))
 }
 
 func serializeDevice(hkDevice: HKDevice?) -> Device? {

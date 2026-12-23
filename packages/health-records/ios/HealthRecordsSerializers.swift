@@ -12,7 +12,8 @@ import NitroModules
 import ReactNativeHealthkitCore
 
 func serializeMetadata(_ metadata: [String: Any]?) -> AnyMap {
-  return ReactNativeHealthkitCore.serializeMetadata(metadata, options: .default)
+  return anyMapFromMetadata(
+    ReactNativeHealthkitCore.serializeMetadata(metadata, options: .default))
 }
 
 func serializeDeletedSample(sample: HKDeletedObject) -> DeletedSample {
