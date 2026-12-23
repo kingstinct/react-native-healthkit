@@ -9,7 +9,12 @@ import {
 } from '../generated/healthkit.generated'
 import type { WorkoutProxy } from '../specs/WorkoutProxy.nitro'
 import type { BaseSample, ComparisonPredicateOperator } from '../types'
-import type { Quantity } from './QuantityType'
+import type {
+  Quantity,
+  QueryStatisticsResponse,
+  UnitForIdentifier,
+} from './QuantityType'
+import type { QuantityTypeIdentifier } from './QuantityTypeIdentifier'
 import type { FilterForSamplesBase } from './QueryOptions'
 import type {
   DeletedSample,
@@ -147,8 +152,19 @@ export type WorkoutSampleTyped = WithTypedMetadata<
 
 export type WorkoutProxyTyped = Omit<
   WorkoutProxy,
-  keyof WorkoutSample | 'toJSON'
+  keyof WorkoutSample | 'toJSON' | 'getStatistics'
 > &
   WorkoutSampleTyped & {
     toJSON(key?: string): WorkoutSampleTyped
+    /**
+     * Reads the requested statistics with explicit units in one native call.
+     * Missing statistics are omitted. Invalid types or units appear in errors.
+     * Requires iOS 16; on earlier versions both maps are empty.
+     */
+    getStatistics<K extends QuantityTypeIdentifier>(
+      units: { [T in K]: UnitForIdentifier<T> },
+    ): Promise<{
+      readonly statistics: Partial<Record<K, QueryStatisticsResponse>>
+      readonly errors: Partial<Record<K, string>>
+    }>
   }

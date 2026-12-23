@@ -26,6 +26,10 @@ for (const run of runs) {
   run.metadata              // HKIndoorWorkout, HKAverageMETs, HKElevationAscended, ...
 
   const hr = await run.getStatistic('HKQuantityTypeIdentifierHeartRate', 'count/min') // avg/min/max
+  const { statistics, errors } = await run.getStatistics({
+    HKQuantityTypeIdentifierHeartRate: 'count/min',
+    HKQuantityTypeIdentifierActiveEnergyBurned: 'kcal',
+  }) // one native call; absent data is omitted, failures are keyed by identifier
   const all = await run.getAllStatistics()   // Record<identifier, QueryStatisticsResponse>
   const routes = await run.getWorkoutRoutes() // [{ locations: [{ latitude, longitude, altitude, speed, course, date, ... }] }]
   const plan = await run.getWorkoutPlan()     // WorkoutKit plan { id, activityType } | undefined

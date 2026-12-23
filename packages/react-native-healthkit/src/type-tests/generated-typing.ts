@@ -20,6 +20,7 @@ import type {
   SwimmingStrokeStyle,
   UnitForIdentifier,
   WorkoutEventTyped,
+  WorkoutProxyTyped,
   WorkoutSampleTyped,
 } from '../types'
 
@@ -167,3 +168,29 @@ type _workoutEventMetadataIsTypedOnMetadata = Assert<
     SwimmingStrokeStyle | undefined
   >
 >
+
+declare const workout: WorkoutProxyTyped
+const batch = () =>
+  workout.getStatistics({
+    HKQuantityTypeIdentifierHeartRate: 'count/min',
+    HKQuantityTypeIdentifierActiveEnergyBurned: 'kcal',
+  })
+
+type _batchStatisticsAreKeyedByRequest = Assert<
+  Equal<
+    keyof Awaited<ReturnType<typeof batch>>['statistics'],
+    | 'HKQuantityTypeIdentifierHeartRate'
+    | 'HKQuantityTypeIdentifierActiveEnergyBurned'
+  >
+>
+
+type _batchErrorsAreKeyedByRequest = Assert<
+  Equal<
+    keyof Awaited<ReturnType<typeof batch>>['errors'],
+    | 'HKQuantityTypeIdentifierHeartRate'
+    | 'HKQuantityTypeIdentifierActiveEnergyBurned'
+  >
+>
+
+// @ts-expect-error heart rate cannot be read in kilocalories
+workout.getStatistics({ HKQuantityTypeIdentifierHeartRate: 'kcal' })

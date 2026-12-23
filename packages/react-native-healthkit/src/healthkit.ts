@@ -8,7 +8,6 @@ import { createUnavailableHelpers } from '@react-native-healthkit/core'
 // It assumes that index.ios.ts exports a default object matching the Healthkit native module structure.
 import type ReactNativeHealthkit from './healthkit.ios'
 import type { SourceProxy } from './specs/SourceProxy.nitro'
-import type { WorkoutProxy } from './specs/WorkoutProxy.nitro'
 import { AuthorizationRequestStatus, AuthorizationStatus } from './types/Auth'
 import type {
   CategorySamplesWithAnchorResponseTyped,
@@ -49,6 +48,7 @@ import type {
   QueryOptionsWithSortOrder,
   QueryOptionsWithSortOrderAndUnit,
 } from './types/QueryOptions'
+import type { WorkoutProxyTyped } from './types/Workouts'
 
 export * from './types'
 
@@ -343,7 +343,7 @@ export const queryWorkoutSamplesWithAnchor = UnavailableFnFromModule(
 export const saveWorkoutSample = UnavailableFnFromModule(
   'saveWorkoutSample',
   // biome-ignore lint/suspicious/noExplicitAny: it works
-  Promise.resolve(undefined as any as WorkoutProxy),
+  Promise.resolve(undefined as any as WorkoutProxyTyped),
 )
 export const startWatchApp = UnavailableFnFromModule(
   'startWatchApp',
@@ -396,7 +396,7 @@ export function getMostRecentQuantitySample<T extends QuantityTypeIdentifier>(
 export const getMostRecentWorkout = UnavailableFnFromModule(
   'getMostRecentWorkout',
   // biome-ignore lint/suspicious/noExplicitAny: it works
-  Promise.resolve(undefined as any as WorkoutProxy),
+  Promise.resolve(undefined as any as WorkoutProxyTyped),
 )
 export function getPreferredUnit<T extends QuantityTypeIdentifier>(
   _quantityType: T,
