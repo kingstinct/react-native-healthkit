@@ -5,15 +5,29 @@
 | Command | What it does | When |
 | --- | --- | --- |
 | `bun install` | Installs deps; `postinstall` builds core and the Expo plugins | After pulling or adding deps |
-| `bun codegen` | build:core, then nitrogen for both packages, then fix-codegen, then `pod install` in `apps/example/ios` | After spec or referenced-type changes |
+| `bun codegen` | build:core, then nitrogen for both packages | After spec or referenced-type changes |
 | `bun typecheck` | Root `tsc --noEmit` | Always |
 | `cd packages/react-native-healthkit && bun run typecheck` | Also compiles `src/type-tests` (type-level assertions for generated typing) | After typing changes |
 | `bun lint` / `bun lint-fix` | Biome check / autofix | Always |
-| `bun run test` | `bun test` in packages/react-native-healthkit (preloads `src/test-setup.ts`, which mocks Nitro) | Always |
+| `bun run test` | `bun test` in all three packages (react-native-healthkit preloads `src/test-setup.ts`, which mocks Nitro) | Always |
 | `bun run swiftlint` | SwiftLint (generated code excluded) | Swift changes |
 | `cd packages/react-native-healthkit && bun run check:generated` | Regenerates from the SDK and fails on diff (macOS, newest Xcode) | Generator or identifier changes |
 
 ## Native build (macOS only)
+
+**`apps/example` can't build these packages for now.** It is on Expo 54 (React Native 0.81, CocoaPods), and Nitro v1 needs React Native 0.88 on SwiftPM and Xcode 27. Until it is upgraded, build a bare app outside the repo with packed tarballs:
+
+```sh
+npx @react-native-community/cli init HealthkitTest --version 0.89.1 --pm npm --skip-git-init
+# in packages/{core,react-native-healthkit,health-records}: bun run build && npm pack
+npm install <the three .tgz> react-native-nitro-modules@<version> nitro-core@<version>
+# set IPHONEOS_DEPLOYMENT_TARGET to 16.0, add the HealthKit entitlement and usage strings
+npx react-native spm add --deintegrate
+xcodebuild -project ios/HealthkitTest.xcodeproj -scheme HealthkitTest -configuration Debug \
+  -sdk iphonesimulator -destination 'platform=iOS Simulator,id=<SIMULATOR_UUID>' build
+```
+
+Build Release as well: Debug freezes Nitro's prototypes and checks more, Release strips dead code. The rest of this section applies again once the example app is upgraded.
 
 ```sh
 cd apps/example
