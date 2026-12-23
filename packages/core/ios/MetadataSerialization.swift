@@ -2,8 +2,8 @@
 //  MetadataSerialization.swift
 //  ReactNativeHealthkitCore
 //
-//  Converts HealthKit metadata dictionaries into plain Swift values. Each
-//  package turns those into its bridge's untyped map (see AnyMapConversion.swift).
+//  Converts HealthKit metadata dictionaries into plain Swift values. They cross
+//  to JS as JSON (see WireConversion.swift).
 //
 
 import Foundation
