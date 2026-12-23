@@ -259,9 +259,22 @@ if [ -n "$MEMORY_SAMPLE_LOG" ]; then
   SAMPLER_PID="$!"
 fi
 
+# On iOS 27.0 simulators the system's activity scheduler, dasd, can deadlock.
+# HealthKit calls then never return and no report appears. Restarting dasd
+# releases them, also in an app that is already waiting. It doesn't touch the
+# app or healthd, so it can't hide a hang of our own.
+restart_activity_scheduler() {
+  echo "No contract report after ${ATTEMPT}s; restarting the simulator's dasd in case it is stuck." >&2
+  run_with_timeout 30 xcrun simctl spawn "$SIMULATOR_ID" \
+    launchctl kickstart -k user/foreground/com.apple.dasd >/dev/null 2>&1 || true
+}
+
 ATTEMPT=0
 until [ -f "$REPORT_PATH" ]; do
   ATTEMPT=$((ATTEMPT + 1))
+  if [ $((ATTEMPT % 60)) -eq 0 ]; then
+    restart_activity_scheduler
+  fi
   if [ "$ATTEMPT" -ge "$REPORT_TIMEOUT_SECONDS" ]; then
     dump_debug_artifacts "Contract report was not produced."
     exit 1
