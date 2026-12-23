@@ -8,7 +8,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "reactnativehealthkitexample",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -44,9 +43,7 @@
           "NSHealthClinicalHealthRecordsShareUsageDescription": "Your own custom clinical records usage description"
         }
       ],
-      "expo-font",
-      "expo-web-browser",
-      "./plugins/withPodsDeploymentTargetFloor.js"
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
