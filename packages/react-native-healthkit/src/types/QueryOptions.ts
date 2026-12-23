@@ -44,18 +44,18 @@ export interface QueryOptionsWithSortOrder extends GenericQueryOptions {
   readonly ascending?: boolean
 }
 
-export interface QueryOptionsWithSortOrderAndUnit<TUnit extends string = string>
-  extends QueryOptionsWithSortOrder {
+export interface QueryOptionsWithSortOrderAndUnit<
+  TUnit extends string = string,
+> extends QueryOptionsWithSortOrder {
   readonly unit?: TUnit
 }
 
-export interface QueryOptionsWithAnchorAndUnit<TUnit extends string = string>
-  extends QueryOptionsWithAnchor {
+export interface QueryOptionsWithAnchorAndUnit<
+  TUnit extends string = string,
+> extends QueryOptionsWithAnchor {
   readonly unit?: TUnit
 }
 
-export interface QueryOptionsWithSortOrderAndStringUnit
-  extends QueryOptionsWithSortOrderAndUnit<string> {}
+export interface QueryOptionsWithSortOrderAndStringUnit extends QueryOptionsWithSortOrderAndUnit<string> {}
 
-export interface QueryOptionsWithAnchorAndStringUnit
-  extends QueryOptionsWithAnchorAndUnit<string> {}
+export interface QueryOptionsWithAnchorAndStringUnit extends QueryOptionsWithAnchorAndUnit<string> {}

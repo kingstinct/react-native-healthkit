@@ -206,32 +206,15 @@ export function writeGeneratedArtifacts(
 }
 
 export function formatGeneratedArtifacts(paths = getGeneratedArtifactPaths()) {
+  // `--no-script` runs the formatter itself, never a `fmt` package script
   execFileSync(
-    'bunx',
+    process.execPath,
     [
-      '@biomejs/biome',
-      'check',
-      '--write',
+      'fmt',
+      '--no-script',
       paths.typescriptPath,
       paths.contractTypescriptPath,
       paths.schemaPath,
-      paths.swiftPath,
-    ],
-    {
-      stdio: 'inherit',
-      cwd: ROOT,
-    },
-  )
-  execFileSync(
-    'bunx',
-    [
-      '@biomejs/biome',
-      'format',
-      '--write',
-      paths.typescriptPath,
-      paths.contractTypescriptPath,
-      paths.schemaPath,
-      paths.swiftPath,
     ],
     {
       stdio: 'inherit',

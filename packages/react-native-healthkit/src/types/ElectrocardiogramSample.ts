@@ -51,8 +51,7 @@ export interface ElectrocardiogramSamplesWithAnchorResponseTyped {
   readonly newAnchor: string
 }
 
-export interface ECGQueryOptionsWithSortOrder
-  extends QueryOptionsWithSortOrder {
+export interface ECGQueryOptionsWithSortOrder extends QueryOptionsWithSortOrder {
   readonly includeVoltages?: boolean // default false
 }
 export interface ECGQueryOptionsWithAnchor extends QueryOptionsWithAnchor {

@@ -45,5 +45,4 @@ export interface OnCategorySamplesCallbackSuccess<
 }
 
 export type OnCategorySamplesCallback<T extends CategoryTypeIdentifier> =
-  | OnCategorySamplesCallbackError<T>
-  | OnCategorySamplesCallbackSuccess<T>
+  OnCategorySamplesCallbackError<T> | OnCategorySamplesCallbackSuccess<T>

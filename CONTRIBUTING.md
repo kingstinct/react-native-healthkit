@@ -28,17 +28,17 @@ To run the example app on iOS:
 bun run ios
 ```
 
-Make sure your code passes TypeScript and Biome. Run the following to verify:
+Make sure your code passes TypeScript and the linter. Run the following to verify:
 
 ```sh
 bun typecheck
 bun lint
 ```
 
-To fix formatting errors, run the following:
+To fix lint and formatting errors, run the following:
 
 ```sh
-bun lint --fix
+bun lint-fix
 ```
 
 Remember to add tests for your change when applicable. Run the unit tests by:
@@ -68,9 +68,9 @@ Our pre-commit hooks verify that your commit message matches this format when co
 
 ### Linting and tests
 
-[Biome](https://biomejs.dev/guides/getting-started/), [TypeScript](https://www.typescriptlang.org/)
+[Bun lint](https://bun.com/docs/lint), [Bun fmt](https://bun.com/docs/format), [TypeScript](https://www.typescriptlang.org/)
 
-We use [TypeScript](https://www.typescriptlang.org/) for type checking, [Biome](https://biomejs.dev/guides/getting-started/) for linting and formatting the code, and [Bun test](https://bun.sh/docs/cli/test) for testing.
+We use [TypeScript](https://www.typescriptlang.org/) for type checking, [Bun lint](https://bun.com/docs/lint) and [Bun fmt](https://bun.com/docs/format) for linting and formatting the code (both are built into Bun, so use the version in `.bun-version` and configure them in `bunfig.toml`), and [Bun test](https://bun.sh/docs/cli/test) for testing.
 
 Our pre-commit hooks verify that the linter and tests pass when committing.
 
@@ -79,7 +79,8 @@ Our pre-commit hooks verify that the linter and tests pass when committing.
 The `package.json` file contains various scripts for common tasks:
 
 - `bun typescript`: type-check files with TypeScript.
-- `bun lint`: lint files with Biome.
+- `bun lint`: lint files and check their formatting with Bun.
+- `bun lint-fix`: fix lint and formatting errors.
 - `bun test`: run unit tests with bun.
 
 ### Sending a pull request

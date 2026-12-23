@@ -8,7 +8,7 @@
 | `bun codegen` | build:core, then nitrogen for both packages, then fix-codegen, then `pod install` in `apps/example/ios` | After spec or referenced-type changes |
 | `bun typecheck` | Root `tsc --noEmit` | Always |
 | `cd packages/react-native-healthkit && bun run typecheck` | Also compiles `src/type-tests` (type-level assertions for generated typing) | After typing changes |
-| `bun lint` / `bun lint-fix` | Biome check / autofix | Always |
+| `bun lint` / `bun lint-fix` | `bun lint` and `bun fmt` check / autofix | Always |
 | `bun run test` | `bun test` in packages/react-native-healthkit (preloads `src/test-setup.ts`, which mocks Nitro) | Always |
 | `bun run swiftlint` | SwiftLint (generated code excluded) | Swift changes |
 | `cd packages/react-native-healthkit && bun run check:generated` | Regenerates from the SDK and fails on diff (macOS, newest Xcode) | Generator or identifier changes |

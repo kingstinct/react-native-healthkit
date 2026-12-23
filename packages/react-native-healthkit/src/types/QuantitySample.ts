@@ -18,8 +18,9 @@ export type MetadataForQuantityIdentifier<
   T extends QuantityTypeIdentifier = QuantityTypeIdentifier,
 > = MetadataWithUnknown<QuantityTypedMetadataForIdentifierGenerated<T>>
 
-export interface QuantitySampleTyped<T extends QuantityTypeIdentifier>
-  extends Omit<QuantitySample, 'quantityType' | 'unit' | 'metadata'> {
+export interface QuantitySampleTyped<
+  T extends QuantityTypeIdentifier,
+> extends Omit<QuantitySample, 'quantityType' | 'unit' | 'metadata'> {
   readonly quantityType: T
   readonly unit: UnitForIdentifier<T>
   readonly metadata: MetadataForQuantityIdentifier<T>

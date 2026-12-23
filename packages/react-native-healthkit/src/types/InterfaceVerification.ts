@@ -76,10 +76,12 @@ export type CheckParameterCounts<
   SharedMethodNames: ExtractMethodNames<BaseInterface, ExcludeFromBase> &
     ExtractMethodNames<TypedInterface>
   ParameterCountMismatches: {
-    [K in ExtractMethodNames<BaseInterface, ExcludeFromBase> &
-      ExtractMethodNames<TypedInterface>]: GetParameterCount<
-      BaseInterface[K]
-    > extends GetParameterCount<TypedInterface[K]>
+    [
+      K in ExtractMethodNames<BaseInterface, ExcludeFromBase> &
+        ExtractMethodNames<TypedInterface>
+    ]: GetParameterCount<BaseInterface[K]> extends GetParameterCount<
+      TypedInterface[K]
+    >
       ? GetParameterCount<TypedInterface[K]> extends GetParameterCount<
           BaseInterface[K]
         >
@@ -101,10 +103,10 @@ export type CheckMethodCompatibility<
   SharedMethodNames: ExtractMethodNames<BaseInterface, ExcludeFromBase> &
     ExtractMethodNames<TypedInterface>
   IncompatibleMethods: {
-    [K in ExtractMethodNames<BaseInterface, ExcludeFromBase> &
-      ExtractMethodNames<TypedInterface>]: TypedInterface[K] extends BaseInterface[K]
-      ? never
-      : K
+    [
+      K in ExtractMethodNames<BaseInterface, ExcludeFromBase> &
+        ExtractMethodNames<TypedInterface>
+    ]: TypedInterface[K] extends BaseInterface[K] ? never : K
   }[ExtractMethodNames<BaseInterface, ExcludeFromBase> &
     ExtractMethodNames<TypedInterface>]
 }

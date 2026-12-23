@@ -55,6 +55,7 @@ jobs:
           filters: |
             healthkit_contracts:
               - '.bun-version'
+              - 'bunfig.toml'
               - 'bun.lock'
               - 'package.json'
               - 'packages/core/src/**'

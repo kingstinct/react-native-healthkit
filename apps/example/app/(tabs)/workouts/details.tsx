@@ -186,6 +186,7 @@ export default function WorkoutDetails() {
           <Section title="Routes">
             {routes.map((route, index) => (
               <ListItem
+                // eslint-disable-next-line react/no-array-index-key -- routes have no id and are never reordered
                 key={index.toString()}
                 title={`Route ${index + 1}`}
                 subtitle={`Locations: ${Math.round(route.locations.length)}`}

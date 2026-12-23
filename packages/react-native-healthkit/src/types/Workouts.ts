@@ -62,8 +62,10 @@ export type WorkoutDurationPredicate = {
   readonly durationInSeconds: number
 }
 
-export interface FilterForWorkoutsBase
-  extends Omit<FilterForSamplesBase, 'workout'> {
+export interface FilterForWorkoutsBase extends Omit<
+  FilterForSamplesBase,
+  'workout'
+> {
   readonly workoutActivityType?: WorkoutActivityType
   readonly duration?: WorkoutDurationPredicate
 }

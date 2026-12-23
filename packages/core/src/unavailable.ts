@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 
-// biome-ignore lint/suspicious/noExplicitAny: must accept any function signature
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- must accept any function signature
 type AnyFunction = (...args: any[]) => any
 
 /**
