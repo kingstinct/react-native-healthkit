@@ -9,7 +9,7 @@ const storage = {
     return file.exists ? file.textSync() : null
   },
   setItem: (key: string, value: string): void => {
-    fileFor(key).write(value)
+    fileFor(key).writeSync(value)
   },
   removeItem: (key: string): void => {
     const file = fileFor(key)
