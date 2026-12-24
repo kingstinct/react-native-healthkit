@@ -52,6 +52,9 @@ jobs:
         id: changesets
         uses: changesets/action@v1
         with:
+          # `changeset version`, then the files generated from a package's
+          # version (exact-healthkit's exact.json), in the release PR's commit.
+          version: bun run changeset-version
           # This expects you to have a script called release which does a build for your packages and calls changeset publish
           publish: bun run changeset-release
           createGithubReleases: true
